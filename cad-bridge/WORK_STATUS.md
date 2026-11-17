@@ -1,5 +1,38 @@
 # CAD bridge — состояние работы
 
+## v4 выпущена, готовый пакет проверен — 2026-11-17
+
+- Из чистого 3ccd3d46f8d6e30b0f6fc38417bcf883537c5e6f собран
+  releases/4/DwgMcp.Setup-v4-win-x64.zip, 40121152 байта, manifest dirty=false,
+  2026/2027. Acad26 — 0 ошибок/0 предупреждений, Acad27 — 0 ошибок/2 прежних
+  Roslyn MSB3277. .NET1898/1898 и Office109/109 действительны.
+- Целостность всех 41 файлов ZIP/stage, manifest, версия и canonical docs PASS.
+  Реальный packaged EXE прошёл шесть SDK initialize/tools-list проверок,
+  оба года standard80/query24/read-only33; v4, схемы и guards верны.
+  Протокол только releases/native-tests/2026-11-17/v4-package-check.json.
+- В отдельный AutoCAD2027 PID19896 загружена именно DLL из v4 stage.
+  Packaged EXE+обновлённый Office MCP вставили один Excel OLE 2CB автоматически,
+  (10,20,0), 150×79.94906745439934 внутри 150×80. Проверки равномерного масштаба,
+  stale-билета, dry-run и восстановления DisplayOLEScale прошли.
+- Один реальный Ctrl+Z дал eWasErased для 2CB; Ctrl+Y восстановил тот же
+  Ole2Frame, слой0 и точные bounds. На увеличенном виде проверены кириллица,
+  числовые значения, пять строк и оформление заголовка. Собственный тестовый
+  образец сохранён как releases/native-tests/2026-11-17/ole-v4.dwg.
+  Receipt — ole-package-check.json в том же ignored каталоге.
+- Готовая неизменяемая папка опубликована на NAS
+  Z:\99 Обменник\!!!ПО Драйверы\CAD-Automation\DwgMcp.Setup-v4-win-x64.
+  Все40 файлов по manifest и сам manifest сверены после копирования.
+  Общая копия TEAM_SETUP обновлена из canonical source.
+- Тестовые CAD/Excel закрыты, реестр и манифест восстановлены. Discovery снова
+  указывает на рабочий PID7612, чтение его исходного DWG через MCP успешно.
+  Временные plugin-build и начальная тестовая DLL удалены, источник/ZIP/stage
+  и receipts сохранены в существующих каталогах. Текущую установку3.14
+  пользователь обновляет отдельно после закрытия программ.
+- Native-проверка2026 остаётся за машиной с этой версией. Для автоматического
+  OLE у коллег нужен обновлённый отдельный Office MCP с excel_copy_range.
+  Office source находится только в D:\Office-Automation\MCP, вне Projects;
+  CAD ZIP его не содержит. Зависимость и порядок указаны в TEAM_SETUP/TOOLS.
+
 ## v4, Office→DWG и Undo подтверждены в AutoCAD 2027 — 2026-11-17
 
 - Отдельный scratch-процесс 7816 загрузил новую DLL по точному пути
