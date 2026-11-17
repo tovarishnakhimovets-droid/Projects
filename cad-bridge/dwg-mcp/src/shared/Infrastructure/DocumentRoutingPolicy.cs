@@ -46,6 +46,8 @@ namespace Bimwright.Dwg.Plugin
 
         internal static bool UsesReadLock(string command, JToken parameters = null)
         {
+            // Excel paste only checks/queues here. AutoCAD owns the later native command.
+            if (command == "insert_excel_ole") return true;
             if (command == "manage_xrefs" || command == "explode_blocks" || command == "bind_current_xref" || command == "clip_hatches")
             {
                 // Only an explicit native boolean false asks for a write lock.

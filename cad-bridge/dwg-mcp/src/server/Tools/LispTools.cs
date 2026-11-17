@@ -13,6 +13,7 @@ namespace Bimwright.Dwg.Server.Tools
     {
         [McpServerTool(Name = "dwg_run_lisp", ReadOnly = false, Idempotent = false), Description(
             "Run an exact standalone .lsp file/function approved with MCPTRUSTLISP in the AutoCAD session. " +
+            "Use built-in typed tools first. Write new AutoLISP only for an agreed reusable command; launch approval is not permission to write code. " +
             "Approval binds file path, SHA256 bytes and function; changed bytes require new approval. " +
             "Runs captured source, not a disk load: UTF-8/UTF-16 BOM, <=64 KiB; no *load-truename* or relative-load semantics. " +
             "Full-trust AutoLISP, not a sandbox; do not run untrusted dependencies, switch documents or save without permission. " +

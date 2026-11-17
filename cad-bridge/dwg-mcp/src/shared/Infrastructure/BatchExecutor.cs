@@ -101,6 +101,9 @@ namespace Bimwright.Dwg.Plugin
                 {
                     return CommandResult.Fail("run_lisp is not allowed inside batch_execute; run approved LISP as a separate tracked job");
                 }
+
+                if (string.Equals(cmd, "insert_excel_ole", StringComparison.Ordinal))
+                    return CommandResult.Fail("insert_excel_ole is top-level only and is not allowed inside batch_execute");
             }
 
             return CommandResult.Success(null);

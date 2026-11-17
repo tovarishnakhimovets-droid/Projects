@@ -103,6 +103,7 @@ namespace Bimwright.Dwg.Plugin
             ToastNotifier = null;
             try { DocumentInvoker.Shutdown(); } catch { }
             try { LispCommands.Shutdown(); } catch { }
+            try { ExcelOleCommands.Shutdown(); } catch { }
             try { Blocks.BlockAngleBindingService.Shutdown(); } catch { }
             try { View.DrawingRevision.Shutdown(); } catch { }
         }
@@ -174,6 +175,7 @@ namespace Bimwright.Dwg.Plugin
         internal static void StopListener(bool closeSettings)
         {
             LispJobStore.Session.Revoke();
+            ExcelOleCommands.Shutdown();
             if (_server != null && _server.IsRunning)
             {
                 _server.Stop();

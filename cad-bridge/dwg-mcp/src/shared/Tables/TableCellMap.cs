@@ -19,13 +19,15 @@ namespace Bimwright.Dwg.Plugin.Tables
     // Native merged non-anchors have no independent appearance, even when IsMerged is false.
     internal sealed class TableCellMap
     {
+        internal const int MaxCells = 10000;
+
         private readonly int rows;
         private readonly int columns;
         private readonly int[] anchors;
 
         internal TableCellMap(int rows, int columns, IEnumerable<TableMerge> merges)
         {
-            if (rows <= 0 || columns <= 0 || (long)rows * columns > TableInput.MaxCells)
+            if (rows <= 0 || columns <= 0 || (long)rows * columns > MaxCells)
                 throw new ArgumentException("invalid table shape for native merge coverage");
             if (merges == null) throw new ArgumentNullException(nameof(merges));
             this.rows = rows;
@@ -60,5 +62,15 @@ namespace Bimwright.Dwg.Plugin.Tables
         internal bool IsNonAnchor(int row, int column) => anchors[Index(row, column)] != Index(row, column);
         internal int AnchorRow(int row, int column) => anchors[Index(row, column)] / columns;
         internal int AnchorColumn(int row, int column) => anchors[Index(row, column)] % columns;
+    }
+
+    internal sealed class TableMerge
+    {
+        internal TableMerge(int top, int left, int bottom, int right)
+        { Top = top; Left = left; Bottom = bottom; Right = right; }
+        internal int Top { get; }
+        internal int Left { get; }
+        internal int Bottom { get; }
+        internal int Right { get; }
     }
 }

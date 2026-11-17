@@ -15,7 +15,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>bimwright-dwg</ToolCommandName>
     <PackageId>Bimwright.Dwg.Server</PackageId>
-    <Version>3.0.0</Version>
+    <Version>4.0.0</Version>
     <Authors>Khoa Le</Authors>
     <Description>MCP gateway for AutoCAD 2022-2027 DWG operations: geometry, explicit text editing, target routing, optional ToolBaker, and opt-in code execution.</Description>
     <PackageProjectUrl>https://github.com/bimwright/dwg-mcp</PackageProjectUrl>
@@ -59,6 +59,7 @@
     <Compile Include="..\shared\Cad\ListTextStylesInput.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Cad\CreateHatchInput.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Drawing\DrawingIdentityPolicy.cs" LinkBase="Shared\Drawing" />
+    <Compile Include="..\shared\Tables\ExcelOleInput.cs" LinkBase="Shared\Tables" />
     <Compile Include="..\shared\Blocks\BlockInspectionInput.cs" LinkBase="Shared\Blocks" />
     <Compile Include="..\shared\Blocks\BlockExplodeInput.cs" LinkBase="Shared\Blocks" />
     <Compile Include="..\shared\Hatches\HatchClipInput.cs" LinkBase="Shared\Hatches" />
@@ -69,7 +70,6 @@
     <Compile Include="..\shared\Proxy\ProxyContract.cs" LinkBase="Shared\Proxy" />
     <Compile Include="..\shared\Network\NetworkInput.cs" LinkBase="Shared\Network" />
     <Compile Include="..\shared\Network\NetworkGeometry.cs" LinkBase="Shared\Network" />
-    <Compile Include="..\shared\Tables\TableInput.cs" LinkBase="Shared\Tables" />
   </ItemGroup>
 
 </Project>

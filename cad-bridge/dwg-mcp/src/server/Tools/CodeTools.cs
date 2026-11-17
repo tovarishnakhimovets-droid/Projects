@@ -11,6 +11,7 @@ namespace Bimwright.Dwg.Server.Tools
     {
         [McpServerTool(Name = "dwg_send_code"), Description(
             "Execute a C# snippet through dwg_send_code against the AutoCAD .NET API as an escape hatch. " +
+            "Use built-in typed tools first. Explain the specific gap and obtain the user's agreement before writing or running custom CAD code. " +
             "Enabled by default on the meta toolset; the AutoCAD MCPDISABLECODE command disables it " +
             "for the session (MCPENABLECODE re-enables). " +
             "WARNING: send_code runs arbitrary code with full access to the AutoCAD process " +

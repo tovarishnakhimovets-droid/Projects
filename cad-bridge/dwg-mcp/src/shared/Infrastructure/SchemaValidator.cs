@@ -335,22 +335,20 @@ namespace Bimwright.Dwg.Plugin
             SchemaProperty.Optional("arrow_size", JTokenType.Float, JTokenType.Integer),
             SchemaProperty.Optional("text_style", JTokenType.String));
 
-        public static readonly CommandSchema CreateTable = CommandSchema.Object(
+        public static readonly CommandSchema InsertExcelOle = CommandSchema.Object(
             SchemaProperty.RequiredNonEmptyString("expected_document"),
             SchemaProperty.RequiredNonEmptyString("expected_fingerprint"),
-            SchemaProperty.Required("insertion_point", JTokenType.Object),
-            SchemaProperty.Required("cells", JTokenType.Array),
-            SchemaProperty.Required("column_widths", JTokenType.Array),
-            SchemaProperty.Required("row_heights", JTokenType.Array),
-            SchemaProperty.RequiredNonEmptyString("layer"),
-            SchemaProperty.RequiredNonEmptyString("text_style"),
-            SchemaProperty.Optional("merges", JTokenType.Array),
-            SchemaProperty.Optional("cell_formats", JTokenType.Array),
-            SchemaProperty.Optional("text_height", JTokenType.Float, JTokenType.Integer),
-            SchemaProperty.Optional("horizontal_margin", JTokenType.Float, JTokenType.Integer),
-            SchemaProperty.Optional("vertical_margin", JTokenType.Float, JTokenType.Integer),
-            SchemaProperty.Optional("rotation", JTokenType.Float, JTokenType.Integer),
+            SchemaProperty.Required("clipboard_sequence", JTokenType.Integer),
+            SchemaProperty.RequiredNonEmptyString("clipboard_owner"),
+            SchemaProperty.Required("excel_pid", JTokenType.Integer),
+            SchemaProperty.Required("insertion_point", JTokenType.Array),
+            SchemaProperty.Required("max_width", JTokenType.Float, JTokenType.Integer),
+            SchemaProperty.Required("max_height", JTokenType.Float, JTokenType.Integer),
+            SchemaProperty.Optional("layer", JTokenType.String),
             SchemaProperty.Optional("dry_run", JTokenType.Boolean));
+
+        public static readonly CommandSchema GetExcelOleStatus = CommandSchema.Object(
+            SchemaProperty.RequiredNonEmptyString("job_id"));
 
         public static readonly CommandSchema ReadTable = CommandSchema.Object(
             SchemaProperty.RequiredNonEmptyString("expected_document"),

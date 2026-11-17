@@ -11,7 +11,7 @@ namespace Bimwright.Dwg.Server.Tools
     {
         [McpServerTool(Name = "dwg_batch_execute"), Description(
             "Run multiple internal DWG commands sequentially as a logical batch. commands must be a JSON array of {cmd, params}. " +
-            "run_lisp is blocked in this build, including batches; use dwg_inspect_lisp for analysis only.")]
+            "Use supported built-in operations. run_lisp is not allowed in a batch; use dwg_run_lisp separately for an approved standalone file/function.")]
         public static Task<string> BatchExecute(
             [Description("JSON array: [{\"cmd\":\"get_selected_texts\",\"params\":{}}]. Wire command names are unprefixed.")] string commands)
         {

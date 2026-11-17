@@ -50,7 +50,6 @@ namespace Bimwright.Dwg.Tests
                 "dwg_create_polyline",
                 "dwg_create_radial_dimension",
                 "dwg_create_rectangle",
-                "dwg_create_table",
                 "dwg_create_text",
                 "dwg_dismiss_bake_suggestion",
                 "dwg_edit_polyline_vertices",
@@ -64,6 +63,7 @@ namespace Bimwright.Dwg.Tests
                 "dwg_get_current_target",
                 "dwg_get_drawing_info",
                 "dwg_get_entity_properties",
+                "dwg_get_excel_ole_status",
                 "dwg_get_layout_entities",
                 "dwg_get_lisp_status",
                 "dwg_get_selected_texts",
@@ -71,6 +71,7 @@ namespace Bimwright.Dwg.Tests
                 "dwg_get_settings",
                 "dwg_get_variables",
                 "dwg_insert_block",
+                "dwg_insert_excel_ole",
                 "dwg_inspect_block",
                 "dwg_inspect_lisp",
                 "dwg_inspect_view_region",
@@ -233,8 +234,10 @@ namespace Bimwright.Dwg.Tests
             Assert.True(IsMcpToolType(dimensionTools), $"{dimensionTools.FullName} must be an MCP tool type.");
             Assert.Equal(new[]
             {
-                "dwg_create_table"
+                "dwg_insert_excel_ole"
             }, GetSortedMcpToolNames(annotationTools));
+            Assert.Equal(new[] { "dwg_get_excel_ole_status", "dwg_read_table" },
+                GetSortedMcpToolNames(typeof(TableQueryTools)));
             Assert.Equal(new[] { "dwg_create_leader", "dwg_create_mtext", "dwg_create_text" },
                 GetSortedMcpToolNames(typeof(TextCreationTools)));
             Assert.Equal(new[]

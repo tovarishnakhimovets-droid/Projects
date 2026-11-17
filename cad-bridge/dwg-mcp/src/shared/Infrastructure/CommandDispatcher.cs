@@ -70,7 +70,8 @@ namespace Bimwright.Dwg.Plugin
                 { "create_mtext",            new CreateMTextHandler() },
                 { "reposition_leaders",       new RepositionLeadersHandler() },
                 { "create_leader",           new CreateLeaderHandler() },
-                { "create_table",            new CreateTableHandler() },
+                { "insert_excel_ole",       new InsertExcelOleHandler() },
+                { "get_excel_ole_status",   new GetExcelOleStatusHandler() },
                 { "read_table",              new ReadTableHandler() },
                 { "list_blocks",             new ListBlocksHandler() },
                 { "get_block_attributes",    new GetBlockAttributesHandler() },
@@ -154,12 +155,13 @@ namespace Bimwright.Dwg.Plugin
                 }
 
                 string documentId = null;
-                if (cmd != "list_documents" && cmd != "get_lisp_status" &&
+                var isJobStatus = IsJobStatus(cmd);
+                if (cmd != "list_documents" && !isJobStatus &&
                     !DocumentRoutingPolicy.TryParseDocumentId(request["document_id"], out documentId, out var targetError))
                     return ErrorJson(id, targetError);
 
                 CommandResult result;
-                if (cmd == "get_lisp_status") result = ExecuteCommand(null, cmd, parameters);
+                if (isJobStatus) result = ExecuteCommand(null, cmd, parameters);
                 else if (cmd == "list_documents")
                     result = DocumentInvoker.InvokeApplication(() => ExecuteCommand(null, cmd, parameters));
                 else if (cmd == "use_document")
@@ -180,7 +182,8 @@ namespace Bimwright.Dwg.Plugin
                 }
 
                 // Queue acceptance is not execution completion.
-                if (!(cmd == "run_lisp" && result.Ok))
+                if (!isJobStatus && !(result.Ok && (cmd == "run_lisp" ||
+                    cmd == "insert_excel_ole" && parameters?["dry_run"]?.Value<bool>() == false)))
                     NotifyCompleted(cmd, resultJson, result.Ok, result.Error, preflightHandler?.Description);
                 return SerializeResponse(id, cmd, result);
             }
@@ -224,13 +227,17 @@ namespace Bimwright.Dwg.Plugin
             return handler.Execute(doc, parameters);
         }
 
+        private static bool IsJobStatus(string cmd) => cmd == "get_lisp_status" || cmd == "get_excel_ole_status";
+
         private CommandResult ValidateCommand(string cmd, JToken parameters, out IAcadCommand handler)
         {
             handler = null;
             // A queued/running LISP owns the drawing. Status is managed-only,
             // readable even while the user is answering an AutoCAD prompt.
-            if (cmd != "get_lisp_status" && LispJobStore.Session.IsBusy)
+            if (!IsJobStatus(cmd) && LispJobStore.Session.IsBusy)
                 return CommandResult.Fail("a LISP job is queued/running; inspect dwg_get_lisp_status and finish/cancel it before another CAD operation");
+            if (!IsJobStatus(cmd) && ExcelOleCommands.IsBusy)
+                return CommandResult.Fail("an Excel OLE insert is queued/running; inspect dwg_get_excel_ole_status and finish/cancel placement before another CAD operation");
 
             if (string.Equals(cmd, "send_code", StringComparison.Ordinal) && !SendCodeEnabled)
                 return CommandResult.Fail("code execution is disabled for this AutoCAD session. Run MCPENABLECODE in AutoCAD to re-enable.");

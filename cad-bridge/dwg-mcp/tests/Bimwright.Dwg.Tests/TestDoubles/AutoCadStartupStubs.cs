@@ -65,6 +65,7 @@ namespace Bimwright.Dwg.Plugin
         public void Stop() { StartupHostFake.Stopped++; IsRunning = false; }
     }
     internal static class CommandDispatcher { internal static void SetSendCodeEnabled(bool enabled) { } }
+    internal static class ExcelOleCommands { internal static void Shutdown() { } }
 }
 
 namespace Bimwright.Dwg.Plugin.Views.Settings

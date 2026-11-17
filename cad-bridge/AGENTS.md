@@ -104,7 +104,13 @@ Fresh full DWG path/fingerprint and object expectations are required by guarded
 write tools. An unsaved DWG is not its DWT template. Existing old runtimes may
 misreport has_saved_path; do not infer a saved DWG from that field alone.
 
-Use typed MCP operations and their documented limits in docs/TOOLS.md.
+Start with the connected server's built-in typed MCP operations and their
+documented limits in docs/TOOLS.md. A one-off workflow is a sequence of tool
+calls and checks; do not write a drawing script for it. If built-in tools
+cannot meet a concrete requirement, explain the gap and agree any custom CAD
+code with the user before writing or running it. Tool availability and LISP
+session trust do not authorize new code. See «Выбор способа доработки» in
+CAD_WORKFLOW.md for the decision rule.
 Layers, styles and object expectations come from the current drawing. Preflight
 before writing, use transactions, inspect top-level ok and per-item outcomes.
 Batches may partially succeed; separate calls do not share atomicity or grouped
@@ -123,8 +129,8 @@ commands and close Options first. Full contracts are in docs/TOOLS.md, sections
 
 Before adding code, follow docs/CAD_WORKFLOW.md, section «Выбор способа доработки»:
 reuse existing tools/instructions, add a bounded typed CAD operation, or create
-a standalone AutoLISP command. Reuse alone does not require converting LISP
-to MCP; keep one implementation. Inspect upstream and official Autodesk APIs/examples
+an agreed reusable standalone AutoLISP command. Reuse alone does not require
+converting LISP to MCP; keep one implementation. Inspect upstream and official Autodesk APIs/examples
 when extending the bridge. A synchronous trusted C# prototype
 is not a completed tool; guard the active document, finish inside the transaction,
 and do not move CAD API calls to worker threads. Respect runtime refusals.

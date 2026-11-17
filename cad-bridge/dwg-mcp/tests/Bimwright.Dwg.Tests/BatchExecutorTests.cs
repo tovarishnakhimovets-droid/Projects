@@ -96,6 +96,35 @@ namespace Bimwright.Dwg.Tests
             Assert.True(JToken.DeepEquals(original, request));
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Run_RejectsExcelOleBeforeExecutingAnyEarlierItem(bool dryRun)
+        {
+            var request = new JObject
+            {
+                ["commands"] = new JArray(
+                    new JObject { ["cmd"] = "update_texts", ["params"] = new JObject() },
+                    new JObject
+                    {
+                        ["cmd"] = "insert_excel_ole",
+                        ["params"] = new JObject
+                        {
+                            ["expected_document"] = "D:/test.dwg",
+                            ["expected_fingerprint"] = "11111111-1111-1111-1111-111111111111",
+                            ["dry_run"] = dryRun
+                        }
+                    })
+            };
+            var executed = 0;
+            var result = BatchExecutor.Run(request,
+                (cmd, parameters) => { executed++; return CommandResult.Success(null); });
+
+            Assert.False(result.Ok);
+            Assert.Equal(0, executed);
+            Assert.Contains("insert_excel_ole", result.Error);
+        }
+
         [Fact]
         public void Run_DetectsPartialFailureAndKeepsPerItemResults()
         {

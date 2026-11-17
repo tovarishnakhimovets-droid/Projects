@@ -20,13 +20,13 @@ namespace Bimwright.Dwg.Tests
         {
             var profiles = new[]
             {
-                ("query,modify,drawing,view", false, 79),
-                ("query,modify,drawing,view,annotation", false, 79),
-                ("query,modify,drawing,view", true, 32),
-                ("query", false, 23), ("modify", false, 37),
-                ("drawing", false, 14), ("annotation", false, 5),
-                ("drawing,annotation", false, 14),
-                ("drawing", true, 4), ("annotation", true, 1)
+                ("query,modify,drawing,view", false, 80),
+                ("query,modify,drawing,view,annotation", false, 80),
+                ("query,modify,drawing,view", true, 33),
+                ("query", false, 24), ("modify", false, 37),
+                ("drawing", false, 15), ("annotation", false, 6),
+                ("drawing,annotation", false, 15),
+                ("drawing", true, 5), ("annotation", true, 2)
             };
             foreach (string target in new[] { "2026", "2027" })
                 foreach (var profile in profiles)
@@ -132,25 +132,46 @@ namespace Bimwright.Dwg.Tests
             Assert.Equal(hasTextCreation ? 1 : 0, names.Count(name => name == "dwg_create_mtext"));
             Assert.Equal(hasTextCreation ? 1 : 0, names.Count(name => name == "dwg_create_text"));
             Assert.Equal(hasTextCreation ? 1 : 0, names.Count(name => name == "dwg_create_leader"));
-            Assert.Equal(hasTextCreation, names.Contains("dwg_create_table", StringComparer.Ordinal));
+            Assert.DoesNotContain("dwg_create_table", names);
+            Assert.Equal(hasTextCreation, names.Contains("dwg_insert_excel_ole", StringComparer.Ordinal));
             bool hasTableReader = enabled.Contains("query") || enabled.Contains("drawing") || enabled.Contains("annotation");
             Assert.Equal(hasTableReader, names.Contains("dwg_read_table", StringComparer.Ordinal));
+            Assert.Equal(hasTableReader, names.Contains("dwg_get_excel_ole_status", StringComparer.Ordinal));
             if (hasTableReader)
             {
                 var reader = Assert.Single(tools, t => t.ProtocolTool.Name == "dwg_read_table").ProtocolTool;
                 Assert.True(reader.Annotations.ReadOnlyHint);
                 Assert.True(reader.Annotations.IdempotentHint);
                 AssertRequired(reader.InputSchema, "expected_document", "expected_fingerprint", "handle");
+                var status = Assert.Single(tools, t => t.ProtocolTool.Name == "dwg_get_excel_ole_status").ProtocolTool;
+                Assert.True(status.Annotations.ReadOnlyHint);
+                Assert.True(status.Annotations.IdempotentHint);
+                AssertRequired(status.InputSchema, "job_id");
+                AssertSchemaType(status.InputSchema.GetProperty("properties").GetProperty("job_id"), "string", allowNull: true);
             }
             if (hasTextCreation)
             {
-                var table = Assert.Single(tools, t => t.ProtocolTool.Name == "dwg_create_table").ProtocolTool;
-                AssertRequired(table.InputSchema, "expected_document", "expected_fingerprint", "insertion_point",
-                    "cells", "column_widths", "row_heights", "layer", "text_style");
-                var merge = TypedArrayItem(table.InputSchema, table.InputSchema, "merges");
-                AssertRequired(merge, "top", "left", "bottom", "right");
-                var format = TypedArrayItem(table.InputSchema, table.InputSchema, "cell_formats");
-                AssertRequired(format, "row", "column");
+                var insert = Assert.Single(tools, t => t.ProtocolTool.Name == "dwg_insert_excel_ole").ProtocolTool;
+                Assert.False(insert.Annotations.ReadOnlyHint);
+                Assert.False(insert.Annotations.IdempotentHint);
+                AssertRequired(insert.InputSchema, "expected_document", "expected_fingerprint",
+                    "clipboard_sequence", "clipboard_owner", "excel_pid", "insertion_point", "max_width", "max_height");
+                var properties = insert.InputSchema.GetProperty("properties");
+                Assert.Equal(new[] { "clipboard_owner", "clipboard_sequence", "dry_run", "excel_pid", "expected_document",
+                    "expected_fingerprint", "insertion_point", "layer", "max_height", "max_width" },
+                    properties.EnumerateObject().Select(value => value.Name).OrderBy(name => name, StringComparer.Ordinal));
+                AssertSchemaType(properties.GetProperty("clipboard_sequence"), "integer");
+                AssertSchemaType(properties.GetProperty("clipboard_owner"), "string", allowNull: true);
+                AssertSchemaType(properties.GetProperty("excel_pid"), "integer");
+                var point = properties.GetProperty("insertion_point");
+                AssertSchemaType(point, "array", allowNull: true);
+                AssertSchemaType(point.GetProperty("items"), "number");
+                AssertSchemaType(properties.GetProperty("max_width"), "number");
+                AssertSchemaType(properties.GetProperty("max_height"), "number");
+                AssertSchemaType(properties.GetProperty("layer"), "string", allowNull: true);
+                var dryRun = properties.GetProperty("dry_run");
+                AssertSchemaType(dryRun, "boolean");
+                Assert.True(dryRun.GetProperty("default").GetBoolean());
             }
 
 
@@ -212,7 +233,7 @@ namespace Bimwright.Dwg.Tests
             }
             if (readOnly)
                 foreach (string mutation in new[] { "dwg_create_entities", "dwg_edit_polyline_vertices", "dwg_reposition_leaders",
-                    "dwg_create_text", "dwg_create_mtext", "dwg_create_leader", "dwg_create_table", "dwg_set_text_style", "dwg_match_properties",
+                    "dwg_create_text", "dwg_create_mtext", "dwg_create_leader", "dwg_insert_excel_ole", "dwg_set_text_style", "dwg_match_properties",
                     "dwg_create_block_variant", "dwg_update_block_angles", "dwg_set_system_variable", "dwg_run_lisp", "dwg_set_crosshair_settings", "dwg_set_settings", "dwg_bind_current_xref" })
                     Assert.DoesNotContain(mutation, names);
         }
