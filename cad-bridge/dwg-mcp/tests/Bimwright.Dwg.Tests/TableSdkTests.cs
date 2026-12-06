@@ -214,6 +214,57 @@ namespace Bimwright.Dwg.Tests
             Assert.Null(DocumentRoutingPolicy.ValidateCommandTarget("read_table", true));
         }
 
+        [Fact]
+        public void Read_ranges_are_inclusive_absolute_indices_and_bounded()
+        {
+            var request = TableIdentity();
+            Assert.True(TableReadInput.TryParse(request, out var whole, out _));
+            Assert.Null(whole.Range);
+
+            request["range"] = JObject.Parse("{start_row:3,start_column:0,end_row:16,end_column:4}");
+            Assert.True(TableReadInput.TryParse(request, out var subset, out var error), error);
+            Assert.Equal(3, subset.Range.StartRow);
+            Assert.Equal(16, subset.Range.EndRow);
+            Assert.Equal(0, subset.Range.StartColumn);
+            Assert.Equal(4, subset.Range.EndColumn);
+
+            request["range"]["start_row"] = 17;
+            Assert.False(TableReadInput.TryParse(request, out _, out _));
+            request["range"]["start_row"] = 0;
+            request["range"]["end_column"] = 10000;
+            Assert.False(TableReadInput.TryParse(request, out _, out _));
+        }
+
+        [Fact]
+        public void Write_contract_preserves_exact_text_and_rejects_duplicate_cells()
+        {
+            var request = TableIdentity();
+            var edit = new JObject { ["row"] = 3, ["column"] = 0, ["expected_text"] = "  Кириллица ", ["new_text"] = "" };
+            var changes = new JArray(edit);
+            request["changes"] = changes;
+            Assert.True(TableWriteInput.TryParse(request, out var preview, out var error), error);
+            Assert.True(preview.DryRun);
+            Assert.Equal("  Кириллица ", preview.Changes[0].ExpectedText);
+            Assert.Empty(preview.Changes[0].NewText);
+            Assert.True(DocumentRoutingPolicy.UsesReadLock("write_table_cells", request));
+
+            request["dry_run"] = false;
+            Assert.True(TableWriteInput.TryParse(request, out var write, out error), error);
+            Assert.False(write.DryRun);
+            Assert.False(DocumentRoutingPolicy.UsesReadLock("write_table_cells", request));
+
+            changes.Add(edit.DeepClone());
+            Assert.False(TableWriteInput.TryParse(request, out _, out error));
+            Assert.Contains("duplicate", error);
+        }
+
+        private static JObject TableIdentity() => new JObject
+        {
+            ["expected_document"] = "D:/test.dwg",
+            ["expected_fingerprint"] = "11111111-1111-1111-1111-111111111111",
+            ["handle"] = "12C2"
+        };
+
         private static JObject ValidInsert() => new JObject
         {
             ["expected_document"] = "D:/test.dwg",

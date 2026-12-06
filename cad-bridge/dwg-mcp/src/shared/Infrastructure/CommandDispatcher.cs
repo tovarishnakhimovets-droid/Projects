@@ -73,6 +73,7 @@ namespace Bimwright.Dwg.Plugin
                 { "insert_excel_ole",       new InsertExcelOleHandler() },
                 { "get_excel_ole_status",   new GetExcelOleStatusHandler() },
                 { "read_table",              new ReadTableHandler() },
+                { "write_table_cells",       new WriteTableCellsHandler() },
                 { "list_blocks",             new ListBlocksHandler() },
                 { "get_block_attributes",    new GetBlockAttributesHandler() },
                 { "insert_block",            new InsertBlockHandler() },

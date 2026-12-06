@@ -768,25 +768,40 @@ read-only. Вставка выполняется отдельной команд
 [Вставка Excel (Autodesk)](https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-DidYouKnow/files/GUID-39A97950-6A89-4A01-A713-255600556C76.htm),
 [DisplayOLEScale](https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-ActiveX-Reference/files/GUID-7E0D3384-0746-4ED0-9363-F42F8E8607C6.htm).
 
-`dwg_read_table(expected_document, expected_fingerprint, handle)` принимает
-один свежий положительный hex handle той же TABLE и свежую identity активного
-DWG. Читает только TABLE непосредственно в local model/paper layout;
-определения блоков и xref/dependent таблицы отклоняются. Первая версия читателя
-поддерживает только String/Unitless с пустым DataFormat: numeric значения,
-data links, block/field/formula и multiple-content ячейки отклоняются.
-Возвращает полную матрицу plain text, размеры, объединения, эффективные форматы
-всех ячеек и bounds, `complete:true`, `read_only:true`.
-Лимиты чтения: 10000 ячеек, 200000 символов, 4 МиБ ответа, 15 секунд.
-Чтение использует Read-lock и OpenCloseTransaction без Commit, setters,
-GenerateLayout, RecomputeTableBlock или вычисления fields. Оно не сохраняет DWG.
-Ответ описывает native состояние. Для обычных и
-опорных ячеек `is_merged_non_anchor=false` и возвращается эффективное оформление.
-Неякорные ячейки объединения имеют `is_merged_non_anchor=true` и `merge_anchor`
-с индексами `{row,column}`; самостоятельное оформление для них отсутствует и
-не подставляется. Их текст обязан быть пустым, содержимое без fields/formulas.
-`flow_direction` возвращается как `top_to_bottom` или `bottom_to_top` по native
-табличным кодам 0/1: одноимённый managed enum предназначен для MText и имеет
-другие значения. При ошибке чтения ячейки ответ содержит её индексы.
+### Чтение и запись существующей TABLE
+
+Оба инструмента принимают `expected_document` и `expected_fingerprint` из
+свежего `dwg_get_drawing_info` и hex `handle` объекта TABLE в активном DWG.
+Поддерживаются таблицы модели и листов. Ссылочные таблицы и таблицы внутри
+определений блоков отклоняются.
+
+`dwg_read_table` принимает необязательный `range` с нулевыми включительными
+границами. Например, `{"start_row":3,"start_column":0,"end_row":16,"end_column":4}`
+возвращает 14×5 ячеек с исходными индексами таблицы. Без `range` читается вся
+таблица. При чтении диапазона содержимое ячеек вне него не проверяется.
+
+`cells` содержит матрицу отображаемого текста диапазона. В `cell_details`
+каждая запись содержит исходные индексы, отображаемый и исходный текст, признаки
+форматирования, объединения, поля, формулы, блокировки и связи с данными.
+Ответ также содержит размеры и оформление. Чтение использует read lock.
+Лимиты на вызов – 10000 ячеек, 200000 символов, 4 МиБ ответа и 15 секунд.
+
+`dwg_write_table_cells` доступен в `modify`, `drawing` и `annotation` при
+разрешенной записи. Передайте `changes` с 1–1000 уникальными адресами
+`{row,column,expected_text,new_text}`. Сравнение `expected_text` идет с последним
+`displayed_text` посимвольно, включая пробелы. Пустая строка `new_text` очищает
+ячейку. Для нового текста используются обычные строки и LF для переноса.
+Инструмент отклоняет запись в закрытую часть объединения и в ячейки с
+недоступным для записи содержимым, нативной разметкой, формулами, полями,
+связями с данными и несколькими элементами содержимого.
+
+Вызов с `dry_run:true` по умолчанию проверяет весь список под read lock.
+При `false` проверка повторяется и весь список применяется одной транзакцией
+с контрольным чтением до фиксации. Строки, столбцы, стили, объединения и
+соседние ячейки сохраняются. Ответ сообщает `committed` и `saved`.
+Инструмент вызывается отдельно от `dwg_batch_execute`. Вставка текста проходит
+через API таблицы, без интерфейса, буфера обмена и сохранения DWG.
+[Текст содержимого ячейки (Autodesk)](https://help.autodesk.com/cloudhelp/2026/ENU/OARX-ManagedRefGuide/files/OARX-ManagedRefGuide-Autodesk_AutoCAD_DatabaseServices_CellContent_GetTextString_FormatOption.html).
 
 <a id="polyline-vertices"></a>
 ## Правка существующих вершин: dwg_edit_polyline_vertices

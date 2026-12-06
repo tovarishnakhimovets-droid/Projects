@@ -48,7 +48,8 @@ namespace Bimwright.Dwg.Plugin
         {
             // Excel paste only checks/queues here. AutoCAD owns the later native command.
             if (command == "insert_excel_ole") return true;
-            if (command == "manage_xrefs" || command == "explode_blocks" || command == "bind_current_xref" || command == "clip_hatches")
+            if (command == "manage_xrefs" || command == "explode_blocks" || command == "bind_current_xref" || command == "clip_hatches" ||
+                command == "write_table_cells")
             {
                 // Only an explicit native boolean false asks for a write lock.
                 // Missing/default dry-run and invalid input stay on the read path;

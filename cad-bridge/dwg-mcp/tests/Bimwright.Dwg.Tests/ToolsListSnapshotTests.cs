@@ -120,6 +120,7 @@ namespace Bimwright.Dwg.Tests
                 "dwg_update_block_angles",
                 "dwg_update_texts",
                 "dwg_use_document",
+                "dwg_write_table_cells",
                 "dwg_zoom_extents",
                 "dwg_zoom_to_entity",
                 "dwg_zoom_window"
@@ -293,6 +294,7 @@ namespace Bimwright.Dwg.Tests
                 "ProxyWriteTools",
                 "QueryTools",
                 "TableQueryTools",
+                "TableWriteTools",
                 "TextQueryTools",
                 "ViewTools",
                 "XrefQueryTools",
@@ -342,7 +344,7 @@ namespace Bimwright.Dwg.Tests
 
             var annotationWriteTypeNames = InvokeToolTypeResolver(method, new[] { "annotation" }, readOnly: false);
             var annotationReadOnlyTypeNames = InvokeToolTypeResolver(method, new[] { "annotation" }, readOnly: true);
-            Assert.Equal(new[] { "AnnotationTools", "TableQueryTools", "TextCreationTools" }, annotationWriteTypeNames);
+            Assert.Equal(new[] { "AnnotationTools", "TableQueryTools", "TableWriteTools", "TextCreationTools" }, annotationWriteTypeNames);
             Assert.Equal(new[] { "TableQueryTools" }, annotationReadOnlyTypeNames);
 
             var dimensionWriteTypeNames = InvokeToolTypeResolver(method, new[] { "dimension" }, readOnly: false);
@@ -375,7 +377,7 @@ namespace Bimwright.Dwg.Tests
 
             var drawingWriteTypeNames = InvokeToolTypeResolver(method, new[] { "drawing" }, readOnly: false);
             var drawingReadOnlyTypeNames = InvokeToolTypeResolver(method, new[] { "drawing" }, readOnly: true);
-            Assert.Equal(new[] { "AnnotationTools", "DrawingTools", "DrawingWriteTools", "EntityBatchTools", "TableQueryTools", "TextCreationTools" }, drawingWriteTypeNames);
+            Assert.Equal(new[] { "AnnotationTools", "DrawingTools", "DrawingWriteTools", "EntityBatchTools", "TableQueryTools", "TableWriteTools", "TextCreationTools" }, drawingWriteTypeNames);
             Assert.Equal(new[] { "DrawingTools", "TableQueryTools" }, drawingReadOnlyTypeNames);
         }
 

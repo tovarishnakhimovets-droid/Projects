@@ -353,7 +353,15 @@ namespace Bimwright.Dwg.Plugin
         public static readonly CommandSchema ReadTable = CommandSchema.Object(
             SchemaProperty.RequiredNonEmptyString("expected_document"),
             SchemaProperty.RequiredNonEmptyString("expected_fingerprint"),
-            SchemaProperty.RequiredNonEmptyString("handle"));
+            SchemaProperty.RequiredNonEmptyString("handle"),
+            SchemaProperty.Optional("range", JTokenType.Object));
+
+        public static readonly CommandSchema WriteTableCells = CommandSchema.Object(
+            SchemaProperty.RequiredNonEmptyString("expected_document"),
+            SchemaProperty.RequiredNonEmptyString("expected_fingerprint"),
+            SchemaProperty.RequiredNonEmptyString("handle"),
+            SchemaProperty.Required("changes", JTokenType.Array),
+            SchemaProperty.Optional("dry_run", JTokenType.Boolean));
 
         public static readonly CommandSchema ChangeLayer = CommandSchema.Object(
             SchemaProperty.Required("handles", JTokenType.Array),

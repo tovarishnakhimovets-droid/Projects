@@ -104,6 +104,9 @@ namespace Bimwright.Dwg.Plugin
 
                 if (string.Equals(cmd, "insert_excel_ole", StringComparison.Ordinal))
                     return CommandResult.Fail("insert_excel_ole is top-level only and is not allowed inside batch_execute");
+
+                if (string.Equals(cmd, "write_table_cells", StringComparison.Ordinal))
+                    return CommandResult.Fail("write_table_cells already accepts an atomic list of changes; call it outside batch_execute");
             }
 
             return CommandResult.Success(null);

@@ -76,6 +76,7 @@ Tools use prefix dwg_:
 - modify: dwg_create_layer, dwg_create_line, dwg_create_circle, dwg_change_layer, dwg_update_texts and dwg_collapse_and_rewrite write explicit drawing/text changes without automatic formatting. Translation orchestration and BWUNICODE styling live in CAD_WORKFLOW and the standalone LISP library. dwg_set_text_style assigns an existing style; dwg_match_properties copies an explicit property list. dwg_edit_polyline_vertices edits guarded existing indices in place without erasing the Polyline. dwg_run_lisp queues a session-approved standalone file/function.
 - drawing: dwg_create_text and dwg_create_mtext create editable text using an existing style. dwg_create_leader creates one plain straight MLeader from exactly two WCS points, with a closed filled arrow and no landing/dogleg/frame. These three tools are also in annotation without duplicate registration. dwg_create_entities creates one bounded heterogeneous plan with local IDs, full document identity, all-target preflight, dry_run and one transaction. It is separate from legacy sequential dwg_batch_execute; native single-Undo behavior still needs verification. LWDISPLAY can be read and set using boolean or 0/1 values.
 - Excel: use Office MCP excel_copy_range on the exact open workbook/sheet/range, then dwg_insert_excel_ole (drawing/annotation) with its clipboard ticket, a lower-left WCS insertion_point and max_width/max_height in drawing units. Choose placement from the requested region and surrounding geometry. Native paste and proportional fitting are automatic. Use dry_run first and poll dwg_get_excel_ole_status to completed; inspect final bounds and settings_restored. dwg_read_table reads existing native TABLE entities. Neither operation saves.
+- Native TABLE: call dwg_read_table with the saved DWG identity, handle and optional inclusive zero-based range. Read displayed_text and the cell metadata before editing. dwg_write_table_cells compares expected_text exactly to displayed_text for each explicitly addressed writable text cell. Pass an empty new_text to clear a cell. Call once with dry_run=true, then apply the same changes with dry_run=false. The whole batch succeeds in one transaction or is refused. No save.
 - meta: dwg_batch_execute, dwg_list_available_targets, dwg_get_current_target, dwg_switch_target, dwg_send_code, dwg_run_lisp.
 - view: Start visual reading with dwg_capture_view_image (inline image plus JSON). If region_navigation.supported, choose a normalized top-left-origin rectangle on that image and call dwg_inspect_view_region with its capture_id. Inspect the new image before deciding the next region. Keep ancestor capture IDs and use dwg_restore_view to return to an overview. Use each newly returned ID for further navigation. Do not interpret a failed image_delivery as a failed zoom: take a smaller fresh capture. Region navigation is limited to one top-down, unrotated, orthographic model-space viewport. Verify inferred labels/dimensions against CAD text and entity data. Do not claim unseen regions have been reviewed.
 - optional toolbaker, when enabled: dwg_list_baked_tools, dwg_run_baked_tool, dwg_list_bake_suggestions, dwg_accept_bake_suggestion, dwg_dismiss_bake_suggestion, dwg_create_bake_issue_draft.
@@ -147,6 +148,8 @@ Read fresh selection/entity data before text writeback. Collapse/rewrite require
             if ((enabled.Contains("annotation") || enabled.Contains("drawing")) && !readOnly) toolTypes.Add(typeof(AnnotationTools));
             if (enabled.Contains("query") || enabled.Contains("drawing") || enabled.Contains("annotation"))
                 toolTypes.Add(typeof(TableQueryTools));
+            if (!readOnly && (enabled.Contains("modify") || enabled.Contains("drawing") || enabled.Contains("annotation")))
+                toolTypes.Add(typeof(TableWriteTools));
             if ((enabled.Contains("annotation") || enabled.Contains("drawing")) && !readOnly)
             {
                 toolTypes.Add(typeof(TextCreationTools));
@@ -209,6 +212,7 @@ Read fresh selection/entity data before text writeback. Collapse/rewrite require
             if (toolType == typeof(CodeTools)) return mcp.WithTools<CodeTools>();
             if (toolType == typeof(AnnotationTools)) return mcp.WithTools<AnnotationTools>();
             if (toolType == typeof(TableQueryTools)) return mcp.WithTools<TableQueryTools>();
+            if (toolType == typeof(TableWriteTools)) return mcp.WithTools<TableWriteTools>();
             if (toolType == typeof(BlockTools)) return mcp.WithTools<BlockTools>();
             if (toolType == typeof(BlockWriteTools)) return mcp.WithTools<BlockWriteTools>();
             if (toolType == typeof(DimensionTools)) return mcp.WithTools<DimensionTools>();

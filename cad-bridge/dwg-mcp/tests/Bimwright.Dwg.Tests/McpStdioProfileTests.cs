@@ -20,12 +20,12 @@ namespace Bimwright.Dwg.Tests
         {
             var profiles = new[]
             {
-                ("query,modify,drawing,view", false, 80),
-                ("query,modify,drawing,view,annotation", false, 80),
+                ("query,modify,drawing,view", false, 81),
+                ("query,modify,drawing,view,annotation", false, 81),
                 ("query,modify,drawing,view", true, 33),
-                ("query", false, 24), ("modify", false, 37),
-                ("drawing", false, 15), ("annotation", false, 6),
-                ("drawing,annotation", false, 15),
+                ("query", false, 24), ("modify", false, 38),
+                ("drawing", false, 16), ("annotation", false, 7),
+                ("drawing,annotation", false, 16),
                 ("drawing", true, 5), ("annotation", true, 2)
             };
             foreach (string target in new[] { "2026", "2027" })
@@ -137,17 +137,30 @@ namespace Bimwright.Dwg.Tests
             bool hasTableReader = enabled.Contains("query") || enabled.Contains("drawing") || enabled.Contains("annotation");
             Assert.Equal(hasTableReader, names.Contains("dwg_read_table", StringComparer.Ordinal));
             Assert.Equal(hasTableReader, names.Contains("dwg_get_excel_ole_status", StringComparer.Ordinal));
+            bool hasTableWriter = !readOnly && (enabled.Contains("modify") || enabled.Contains("drawing") || enabled.Contains("annotation"));
+            Assert.Equal(hasTableWriter ? 1 : 0, names.Count(name => name == "dwg_write_table_cells"));
             if (hasTableReader)
             {
                 var reader = Assert.Single(tools, t => t.ProtocolTool.Name == "dwg_read_table").ProtocolTool;
                 Assert.True(reader.Annotations.ReadOnlyHint);
                 Assert.True(reader.Annotations.IdempotentHint);
                 AssertRequired(reader.InputSchema, "expected_document", "expected_fingerprint", "handle");
+                Assert.True(reader.InputSchema.GetProperty("properties").TryGetProperty("range", out _));
                 var status = Assert.Single(tools, t => t.ProtocolTool.Name == "dwg_get_excel_ole_status").ProtocolTool;
                 Assert.True(status.Annotations.ReadOnlyHint);
                 Assert.True(status.Annotations.IdempotentHint);
                 AssertRequired(status.InputSchema, "job_id");
                 AssertSchemaType(status.InputSchema.GetProperty("properties").GetProperty("job_id"), "string", allowNull: true);
+            }
+            if (hasTableWriter)
+            {
+                var writer = Assert.Single(tools, t => t.ProtocolTool.Name == "dwg_write_table_cells").ProtocolTool;
+                Assert.False(writer.Annotations.ReadOnlyHint);
+                Assert.False(writer.Annotations.IdempotentHint);
+                AssertRequired(writer.InputSchema, "expected_document", "expected_fingerprint", "handle", "changes");
+                var item = TypedArrayItem(writer.InputSchema, writer.InputSchema, "changes");
+                AssertRequired(item, "row", "column", "expected_text", "new_text");
+                Assert.True(writer.InputSchema.GetProperty("properties").GetProperty("dry_run").GetProperty("default").GetBoolean());
             }
             if (hasTextCreation)
             {
