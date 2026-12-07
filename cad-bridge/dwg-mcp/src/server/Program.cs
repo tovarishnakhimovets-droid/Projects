@@ -77,6 +77,9 @@ Tools use prefix dwg_:
 - drawing: dwg_create_text and dwg_create_mtext create editable text using an existing style. dwg_create_leader creates one plain straight MLeader from exactly two WCS points, with a closed filled arrow and no landing/dogleg/frame. These three tools are also in annotation without duplicate registration. dwg_create_entities creates one bounded heterogeneous plan with local IDs, full document identity, all-target preflight, dry_run and one transaction. It is separate from legacy sequential dwg_batch_execute; native single-Undo behavior still needs verification. LWDISPLAY can be read and set using boolean or 0/1 values.
 - Excel: use Office MCP excel_copy_range on the exact open workbook/sheet/range, then dwg_insert_excel_ole (drawing/annotation) with its clipboard ticket, a lower-left WCS insertion_point and max_width/max_height in drawing units. Choose placement from the requested region and surrounding geometry. Native paste and proportional fitting are automatic. Use dry_run first and poll dwg_get_excel_ole_status to completed; inspect final bounds and settings_restored. dwg_read_table reads existing native TABLE entities. Neither operation saves.
 - Native TABLE: call dwg_read_table with the saved DWG identity, handle and optional inclusive zero-based range. Read displayed_text and the cell metadata before editing. dwg_write_table_cells compares expected_text exactly to displayed_text for each explicitly addressed writable text cell. Pass an empty new_text to clear a cell. Call once with dry_run=true, then apply the same changes with dry_run=false. The whole batch succeeds in one transaction or is refused. No save.
+- For global layer visibility, use dwg_set_layer_frozen with exact names and is_frozen states from dwg_list_layers and the active DWG identity. XREF-dependent names are valid. Preview first. Apply with dry_run=false.
+- To copy editable objects across open drawings, use the two IDs and fingerprints from dwg_list_documents with dwg_copy_between_documents. Use exact target layout and explicit WCS points and scale. Preview first. Apply with the destination drawing active. The source can remain inactive. No tab switch or save.
+- To explicitly change the visible AutoCAD tab, call dwg_open_document with a full DWG path or dwg_activate_document with a fresh ID from dwg_list_documents. Opening defaults to read_only=true. Pass false when edits are needed and verify the returned is_read_only. Both calls reset this server's document selection to follow the active tab after confirmed success.
 - meta: dwg_batch_execute, dwg_list_available_targets, dwg_get_current_target, dwg_switch_target, dwg_send_code, dwg_run_lisp.
 - view: Start visual reading with dwg_capture_view_image (inline image plus JSON). If region_navigation.supported, choose a normalized top-left-origin rectangle on that image and call dwg_inspect_view_region with its capture_id. Inspect the new image before deciding the next region. Keep ancestor capture IDs and use dwg_restore_view to return to an overview. Use each newly returned ID for further navigation. Do not interpret a failed image_delivery as a failed zoom: take a smaller fresh capture. Region navigation is limited to one top-down, unrotated, orthographic model-space viewport. Verify inferred labels/dimensions against CAD text and entity data. Do not claim unseen regions have been reviewed.
 - optional toolbaker, when enabled: dwg_list_baked_tools, dwg_run_baked_tool, dwg_list_bake_suggestions, dwg_accept_bake_suggestion, dwg_dismiss_bake_suggestion, dwg_create_bake_issue_draft.
@@ -119,6 +122,9 @@ Read fresh selection/entity data before text writeback. Collapse/rewrite require
             if (enabled.Contains("modify") && !readOnly)
             {
                 toolTypes.Add(typeof(ModifyTools));
+                toolTypes.Add(typeof(DocumentWriteTools));
+                toolTypes.Add(typeof(LayerFrozenTools));
+                toolTypes.Add(typeof(CopyBetweenDocumentsTools));
                 toolTypes.Add(typeof(CrosshairWriteTools));
                 toolTypes.Add(typeof(GeneralSettingsWriteTools));
                 toolTypes.Add(typeof(EntityStyleTools));
@@ -182,6 +188,7 @@ Read fresh selection/entity data before text writeback. Collapse/rewrite require
         {
             if (toolType == typeof(QueryTools)) return mcp.WithTools<QueryTools>();
             if (toolType == typeof(DocumentTools)) return mcp.WithTools<DocumentTools>();
+            if (toolType == typeof(DocumentWriteTools)) return mcp.WithTools<DocumentWriteTools>();
             if (toolType == typeof(CrosshairQueryTools)) return mcp.WithTools<CrosshairQueryTools>();
             if (toolType == typeof(CrosshairWriteTools)) return mcp.WithTools<CrosshairWriteTools>();
             if (toolType == typeof(GeneralSettingsQueryTools)) return mcp.WithTools<GeneralSettingsQueryTools>();
@@ -200,6 +207,8 @@ Read fresh selection/entity data before text writeback. Collapse/rewrite require
             if (toolType == typeof(PolylineTools)) return mcp.WithTools<PolylineTools>();
             if (toolType == typeof(LeaderTools)) return mcp.WithTools<LeaderTools>();
             if (toolType == typeof(ModifyTools)) return mcp.WithTools<ModifyTools>();
+            if (toolType == typeof(LayerFrozenTools)) return mcp.WithTools<LayerFrozenTools>();
+            if (toolType == typeof(CopyBetweenDocumentsTools)) return mcp.WithTools<CopyBetweenDocumentsTools>();
             if (toolType == typeof(EntityStyleTools)) return mcp.WithTools<EntityStyleTools>();
             if (toolType == typeof(ProxyTools)) return mcp.WithTools<ProxyTools>();
             if (toolType == typeof(ProxyWriteTools)) return mcp.WithTools<ProxyWriteTools>();

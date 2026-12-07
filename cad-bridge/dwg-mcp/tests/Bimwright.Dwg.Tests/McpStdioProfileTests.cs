@@ -20,10 +20,10 @@ namespace Bimwright.Dwg.Tests
         {
             var profiles = new[]
             {
-                ("query,modify,drawing,view", false, 81),
-                ("query,modify,drawing,view,annotation", false, 81),
+                ("query,modify,drawing,view", false, 85),
+                ("query,modify,drawing,view,annotation", false, 85),
                 ("query,modify,drawing,view", true, 33),
-                ("query", false, 24), ("modify", false, 38),
+                ("query", false, 24), ("modify", false, 42),
                 ("drawing", false, 16), ("annotation", false, 7),
                 ("drawing,annotation", false, 16),
                 ("drawing", true, 5), ("annotation", true, 2)
@@ -93,6 +93,8 @@ namespace Bimwright.Dwg.Tests
             Assert.Equal(enabled.Contains("query"), names.Contains("dwg_get_selection", StringComparer.Ordinal));
             Assert.Equal(enabled.Contains("query"), names.Contains("dwg_list_documents", StringComparer.Ordinal));
             Assert.Equal(enabled.Contains("query"), names.Contains("dwg_use_document", StringComparer.Ordinal));
+            Assert.Equal(!readOnly && enabled.Contains("modify"), names.Contains("dwg_open_document", StringComparer.Ordinal));
+            Assert.Equal(!readOnly && enabled.Contains("modify"), names.Contains("dwg_activate_document", StringComparer.Ordinal));
             Assert.Equal(enabled.Contains("query"), names.Contains("dwg_list_xrefs", StringComparer.Ordinal));
             Assert.Equal(enabled.Contains("query"), names.Contains("dwg_plan_block_explode", StringComparer.Ordinal));
             Assert.Equal(enabled.Contains("query"), names.Contains("dwg_plan_hatch_clip", StringComparer.Ordinal));
@@ -101,6 +103,17 @@ namespace Bimwright.Dwg.Tests
             Assert.Equal(!readOnly && enabled.Contains("modify"), names.Contains("dwg_bind_current_xref", StringComparer.Ordinal));
             if (!readOnly && enabled.Contains("modify"))
             {
+                var open = Assert.Single(tools, value => value.ProtocolTool.Name == "dwg_open_document").ProtocolTool;
+                Assert.False(open.Annotations.ReadOnlyHint);
+                AssertRequired(open.InputSchema, "document_path");
+                var openProperties = open.InputSchema.GetProperty("properties");
+                AssertSchemaType(openProperties.GetProperty("document_path"), "string", allowNull: true);
+                var readOnlyProperty = openProperties.GetProperty("read_only");
+                AssertSchemaType(readOnlyProperty, "boolean");
+                Assert.True(readOnlyProperty.GetProperty("default").GetBoolean());
+                var activate = Assert.Single(tools, value => value.ProtocolTool.Name == "dwg_activate_document").ProtocolTool;
+                Assert.False(activate.Annotations.ReadOnlyHint);
+                AssertRequired(activate.InputSchema, "document_id");
                 var bind = Assert.Single(tools, value => value.ProtocolTool.Name == "dwg_bind_current_xref").ProtocolTool;
                 Assert.False(bind.Annotations.ReadOnlyHint);
                 Assert.False(bind.Annotations.IdempotentHint);

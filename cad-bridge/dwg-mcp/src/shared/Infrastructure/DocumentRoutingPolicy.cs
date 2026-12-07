@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Bimwright.Dwg.Plugin.Layers;
 using Newtonsoft.Json.Linq;
 
 namespace Bimwright.Dwg.Plugin
@@ -48,6 +49,8 @@ namespace Bimwright.Dwg.Plugin
         {
             // Excel paste only checks/queues here. AutoCAD owns the later native command.
             if (command == "insert_excel_ole") return true;
+            if (command == "set_layer_frozen")
+                return !LayerFrozenInput.TryParse(parameters, out var freeze, out _) || freeze.DryRun || freeze.WouldChangeCount == 0;
             if (command == "manage_xrefs" || command == "explode_blocks" || command == "bind_current_xref" || command == "clip_hatches" ||
                 command == "write_table_cells")
             {
@@ -65,6 +68,12 @@ namespace Bimwright.Dwg.Plugin
                 ? null
                 : "command '" + command + "' requires the selected drawing to be the active AutoCAD tab; " +
                   "the bridge did not switch tabs or fall back to another drawing";
+
+        internal static bool RequiresStandaloneDocumentRequest(string command)
+            => command == "set_layer_frozen" || command == "copy_between_documents" || ChangesActiveDocument(command);
+
+        internal static bool ChangesActiveDocument(string command)
+            => command == "open_document" || command == "activate_document";
     }
 
     // IDs belong to open object instances, not filenames or copied DWG fingerprints.

@@ -50,6 +50,9 @@
     <Compile Include="..\shared\Cad\LineweightSpec.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Cad\CadWire.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Infrastructure\DocumentRoutingPolicy.cs" LinkBase="Shared\Infrastructure" />
+    <Compile Include="..\shared\Infrastructure\DocumentControlInput.cs" LinkBase="Shared\Infrastructure" />
+    <Compile Include="..\shared\Layers\LayerFrozenInput.cs" LinkBase="Shared\Layers" />
+    <Compile Include="..\shared\Documents\CopyBetweenDocumentsInput.cs" LinkBase="Shared\Documents" />
     <Compile Include="..\shared\Cad\SelectionReadInput.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Cad\PropertyStyleInput.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Annotation\LeaderRepositionInput.cs" LinkBase="Shared\Annotation" />

@@ -162,6 +162,13 @@ namespace Bimwright.Dwg.Plugin
             SchemaProperty.Optional("dry_run", JTokenType.Boolean), SchemaProperty.Optional("operation", JTokenType.String));
         public static readonly CommandSchema GetDrawingInfo = CommandSchema.Empty;
 
+        public static readonly CommandSchema OpenDocument = CommandSchema.Object(
+            SchemaProperty.RequiredNonEmptyString("document_path"),
+            SchemaProperty.Optional("read_only", JTokenType.Boolean));
+
+        public static readonly CommandSchema ActivateDocument = CommandSchema.Object(
+            SchemaProperty.RequiredNonEmptyString("document_id"));
+
         public static readonly CommandSchema ListXrefs = CommandSchema.Object(
             SchemaProperty.Optional("expected_document", JTokenType.String),
             SchemaProperty.Optional("expected_fingerprint", JTokenType.String),
@@ -391,6 +398,12 @@ namespace Bimwright.Dwg.Plugin
             SchemaProperty.Required("layers", JTokenType.Array),
             SchemaProperty.Required("lineweight_mm", JTokenType.Float, JTokenType.Integer));
 
+        public static readonly CommandSchema SetLayerFrozen = CommandSchema.Object(
+            SchemaProperty.RequiredNonEmptyString("expected_document"),
+            SchemaProperty.RequiredNonEmptyString("expected_fingerprint"),
+            SchemaProperty.Required("changes", JTokenType.Array),
+            SchemaProperty.Optional("dry_run", JTokenType.Boolean));
+
         public static readonly CommandSchema CreateHatch = CommandSchema.Object(
             SchemaProperty.RequiredNonEmptyString("boundary_handle"),
             SchemaProperty.Optional("layer", JTokenType.String),
@@ -416,6 +429,18 @@ namespace Bimwright.Dwg.Plugin
         public static readonly CommandSchema CopyEntities = CommandSchema.Object(
             SchemaProperty.Required("handles", JTokenType.Array),
             SchemaProperty.Required("vector", JTokenType.Object));
+
+        public static readonly CommandSchema CopyBetweenDocuments = CommandSchema.Object(
+            SchemaProperty.RequiredNonEmptyString("source_document_id"),
+            SchemaProperty.RequiredNonEmptyString("source_fingerprint"),
+            SchemaProperty.RequiredNonEmptyString("target_document_id"),
+            SchemaProperty.RequiredNonEmptyString("target_fingerprint"),
+            SchemaProperty.Required("handles", JTokenType.Array),
+            SchemaProperty.RequiredNonEmptyString("target_layout"),
+            SchemaProperty.Required("base_point", JTokenType.Object),
+            SchemaProperty.Required("insertion_point", JTokenType.Object),
+            SchemaProperty.Required("scale", JTokenType.Float, JTokenType.Integer),
+            SchemaProperty.Optional("dry_run", JTokenType.Boolean));
 
         public static readonly CommandSchema EraseEntities = CommandSchema.Object(
             SchemaProperty.Required("handles", JTokenType.Array));

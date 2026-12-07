@@ -67,6 +67,8 @@ operations require that target to be the active tab; never switch or fall back
 silently. Closed/reopened documents or listener restarts invalidate IDs. Omit the
 ID or pass null to follow the active tab again. Keep handles and identity with
 their own DWG; reread identity after changing the target.
+Use explicit dwg_open_document or dwg_activate_document for workflows that need
+to change the visible tab. Their contracts are in docs/TOOLS.md#documents.
 
 Before drawing edits read dwg_get_drawing_info and only the necessary objects.
 When the user refers to selected/highlighted objects, first call dwg_get_selection

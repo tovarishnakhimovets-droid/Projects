@@ -75,6 +75,26 @@ namespace Bimwright.Dwg.Plugin
             return null;
         }
 
+        private static void RequireIdleEditor(DocumentCollection manager)
+        {
+            var active = manager.MdiActiveDocument;
+            if (active != null && !active.Editor.IsQuiescent)
+                throw new InvalidOperationException("finish the active AutoCAD command before opening or switching drawings");
+        }
+
+        private static bool Activate(DocumentCollection manager, Document target)
+        {
+            var alreadyActive = ReferenceEquals(manager.MdiActiveDocument, target);
+            if (!alreadyActive)
+            {
+                RequireIdleEditor(manager);
+                manager.MdiActiveDocument = target;
+                if (!ReferenceEquals(manager.MdiActiveDocument, target))
+                    throw new InvalidOperationException("AutoCAD did not activate the requested drawing");
+            }
+            return alreadyActive;
+        }
+
         internal sealed class ListCommand : IAcadCommand
         {
             public string Name => "list_documents";
@@ -96,6 +116,58 @@ namespace Bimwright.Dwg.Plugin
             {
                 var error = ValidateEmptyParameters(parameters);
                 return error == null ? CommandResult.Success(Describe(document)) : CommandResult.Fail(error);
+            }
+        }
+
+        internal sealed class OpenCommand : IAcadCommand
+        {
+            public string Name => "open_document";
+            public string Description => "Open or activate an explicitly named DWG without closing or saving other drawings.";
+            public CommandSchema Schema => CommandSchemas.OpenDocument;
+
+            public CommandResult Execute(Document document, JToken parameters)
+            {
+                if (!DocumentControlInput.TryParseOpen(parameters, out var path, out var readOnly, out var error))
+                    return CommandResult.Fail(error);
+
+                var manager = Application.DocumentManager;
+                foreach (var existing in OpenDocuments())
+                {
+                    var existingPath = DrawingIdentityPolicy.SavedDocumentPath(existing.Name, existing.IsNamedDrawing);
+                    if (!string.Equals(path, existingPath, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    Activate(manager, existing);
+                    return CommandResult.Success(new { document = Describe(existing), already_open = true });
+                }
+
+                RequireIdleEditor(manager);
+                if (Convert.ToInt32(Application.GetSystemVariable("SDI")) != 0)
+                    return CommandResult.Fail("opening another drawing requires SDI=0");
+                if (!File.Exists(path))
+                    return CommandResult.Fail("DWG file does not exist or is inaccessible");
+
+                var opened = manager.Open(path, readOnly);
+                if (opened == null)
+                    return CommandResult.Fail("AutoCAD did not open the requested DWG");
+                Activate(manager, opened);
+                return CommandResult.Success(new { document = Describe(opened), already_open = false });
+            }
+        }
+
+        internal sealed class ActivateCommand : IAcadCommand
+        {
+            public string Name => "activate_document";
+            public string Description => "Activate the AutoCAD tab of one explicitly identified open drawing.";
+            public CommandSchema Schema => CommandSchemas.ActivateDocument;
+
+            public CommandResult Execute(Document document, JToken parameters)
+            {
+                if (!DocumentControlInput.TryParseActivate(parameters, out var documentId, out var error))
+                    return CommandResult.Fail(error);
+
+                var target = Resolve(documentId);
+                var alreadyActive = Activate(Application.DocumentManager, target);
+                return CommandResult.Success(new { document = Describe(target), already_active = alreadyActive });
             }
         }
     }
