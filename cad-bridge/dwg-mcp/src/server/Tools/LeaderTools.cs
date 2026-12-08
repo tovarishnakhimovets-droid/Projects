@@ -27,6 +27,39 @@ namespace Bimwright.Dwg.Server.Tools
     [McpServerToolType]
     public sealed class LeaderTools
     {
+        [McpServerTool(Name = "dwg_set_leader_format", ReadOnly = false, Idempotent = false), Description(
+            "Format 1–100 native MLeaders in the active saved DWG. Copy each exact format_snapshot from " +
+            "dwg_get_entity_properties with geometry. Optional format sets landing and attachment. Optional text_format " +
+            "edits whole MText or one unique visible fragment. Omit properties to retain them. Preview with dry_run " +
+            "(default), then apply the same guarded batch in one transaction. Arrow points and line appearance are retained. No save.")]
+        public static Task<string> SetLeaderFormat(string expected_document, string expected_fingerprint,
+            LeaderFormatChangeArguments[] changes, bool dry_run = true)
+        {
+            if (ServerState.IsReadOnly) return Task.FromResult(ServerState.ReadOnlyError("dwg_set_leader_format"));
+            var items = new JArray();
+            if (changes != null)
+                foreach (var change in changes)
+                {
+                    if (change == null) { items.Add(JValue.CreateNull()); continue; }
+                    var item = new JObject { ["handle"] = change.handle,
+                        ["expected"] = change.expected == null ? null : JObject.FromObject(change.expected) };
+                    if (change.format != null) item["format"] = change.format.ToJObject();
+                    if (change.text_format != null) item["text_format"] = change.text_format.ToJObject();
+                    items.Add(item);
+                }
+            var request = new JObject
+            {
+                ["expected_document"] = expected_document,
+                ["expected_fingerprint"] = expected_fingerprint,
+                ["changes"] = items,
+                ["dry_run"] = dry_run
+            };
+            if (!LeaderFormatRequest.TryParse(request, out var input, out var error))
+                return Task.FromResult(JsonConvert.SerializeObject(new { ok = false, error }));
+            return ToolGateway.LoggedCall("set_leader_format", new { count = input.Changes.Length, dry_run }, request,
+                DocumentRequestTarget.FollowActive);
+        }
+
         [McpServerTool(Name = "dwg_reposition_leaders", ReadOnly = false, Idempotent = false), Description(
             "Reposition text and the terminal of 1-100 existing plain native MLeaders, retaining the exact arrow tip. " +
             "Read fresh get_entity_properties(includeGeometry=true).reposition_snapshot first. Exact path, fingerprint, handles, owner/layer, native MText contents and geometry are guarded. " +
@@ -59,5 +92,14 @@ namespace Bimwright.Dwg.Server.Tools
             }
             catch (Exception ex) when (ex is ArgumentException || ex is System.Text.Json.JsonException) { error = ex.Message; return false; }
         }
+    }
+
+    [System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
+    public sealed class LeaderFormatChangeArguments
+    {
+        [Required] public string handle { get; set; }
+        [Required, Description("Exact format_snapshot returned by dwg_get_entity_properties.")] public LeaderFormatSnapshot expected { get; set; }
+        [Description("Landing and attachment overrides.")] public LeaderFormatOptionsArguments format { get; set; }
+        [Description("Editable MText properties and native contents.")] public LeaderTextFormatOptions text_format { get; set; }
     }
 }

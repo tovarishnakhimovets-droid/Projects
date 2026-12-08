@@ -52,7 +52,7 @@ namespace Bimwright.Dwg.Plugin
             if (command == "set_layer_frozen")
                 return !LayerFrozenInput.TryParse(parameters, out var freeze, out _) || freeze.DryRun || freeze.WouldChangeCount == 0;
             if (command == "manage_xrefs" || command == "explode_blocks" || command == "bind_current_xref" || command == "clip_hatches" ||
-                command == "write_table_cells")
+                command == "write_table_cells" || command == "set_leader_format")
             {
                 // Only an explicit native boolean false asks for a write lock.
                 // Missing/default dry-run and invalid input stay on the read path;
@@ -70,7 +70,8 @@ namespace Bimwright.Dwg.Plugin
                   "the bridge did not switch tabs or fall back to another drawing";
 
         internal static bool RequiresStandaloneDocumentRequest(string command)
-            => command == "set_layer_frozen" || command == "copy_between_documents" || ChangesActiveDocument(command);
+            => command == "set_layer_frozen" || command == "copy_between_documents" ||
+               command == "set_leader_format" || ChangesActiveDocument(command);
 
         internal static bool ChangesActiveDocument(string command)
             => command == "open_document" || command == "activate_document";

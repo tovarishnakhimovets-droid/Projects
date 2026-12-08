@@ -20,10 +20,10 @@ namespace Bimwright.Dwg.Tests
         {
             var profiles = new[]
             {
-                ("query,modify,drawing,view", false, 85),
-                ("query,modify,drawing,view,annotation", false, 85),
+                ("query,modify,drawing,view", false, 86),
+                ("query,modify,drawing,view,annotation", false, 86),
                 ("query,modify,drawing,view", true, 33),
-                ("query", false, 24), ("modify", false, 42),
+                ("query", false, 24), ("modify", false, 43),
                 ("drawing", false, 16), ("annotation", false, 7),
                 ("drawing,annotation", false, 16),
                 ("drawing", true, 5), ("annotation", true, 2)
@@ -248,8 +248,20 @@ namespace Bimwright.Dwg.Tests
                 var change = TypedArrayItem(reposition.InputSchema, reposition.InputSchema, "changes", allowNull: true);
                 AssertRequired(change, "handle", "expected_layer", "expected_owner_handle", "expected_leader_index", "expected_line_index", "expected_text", "expected_text_location",
                     "expected_vertices", "expected_dogleg", "new_text_location", "new_terminal", "dogleg_side");
+
+                var format = Assert.Single(tools, tool => tool.ProtocolTool.Name == "dwg_set_leader_format").ProtocolTool;
+                AssertRequired(format.InputSchema, "expected_document", "expected_fingerprint", "changes");
+                var formatChange = TypedArrayItem(format.InputSchema, format.InputSchema, "changes");
+                AssertRequired(formatChange, "handle", "expected");
+                var textFormat = formatChange.GetProperty("properties").GetProperty("text_format");
+                Assert.True(textFormat.TryGetProperty("$ref", out _) ||
+                    textFormat.GetProperty("properties").TryGetProperty("find_text", out _));
             }
-            else Assert.DoesNotContain("dwg_reposition_leaders", names);
+            else
+            {
+                Assert.DoesNotContain("dwg_reposition_leaders", names);
+                Assert.DoesNotContain("dwg_set_leader_format", names);
+            }
 
             if (hasTextCreation)
             {

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using Bimwright.Dwg.Plugin.Annotation;
 using Bimwright.Dwg.Server.Tools;
 using ModelContextProtocol.Server;
 using Xunit;
@@ -32,7 +33,7 @@ namespace Bimwright.Dwg.Tests
             Assert.False(tool.Annotations.IdempotentHint);
             Assert.Equal(new[] { "points" }, tool.InputSchema.GetProperty("required").EnumerateArray()
                 .Select(value => value.GetString()).ToArray());
-            Assert.Equal(new[] { "arrow_size", "color_index", "height", "layer", "points", "text", "text_style" },
+            Assert.Equal(new[] { "arrow_size", "color_index", "format", "height", "layer", "points", "text", "text_format", "text_style" },
                 tool.InputSchema.GetProperty("properties").EnumerateObject().Select(value => value.Name)
                     .OrderBy(value => value, StringComparer.Ordinal).ToArray());
         }
@@ -48,6 +49,68 @@ namespace Bimwright.Dwg.Tests
             Assert.Equal(2.2, request.Value<double>("height"));
             Assert.Equal(1.5, request.Value<double>("arrow_size"));
             Assert.Equal("GOST TYPE A", request.Value<string>("text_style"));
+            Assert.Null(request["format"]);
+            Assert.Null(request["text_format"]);
+        }
+
+        [Fact]
+        public void Request_builder_only_sends_supplied_leader_format_overrides()
+        {
+            var format = new LeaderFormatOptionsArguments { landing_enabled = true, landing_length = 4.5, underline = false };
+            Assert.True(TextCreationTools.TryBuildLeaderRequest(
+                "[{\"x\":1,\"y\":2},{\"x\":4,\"y\":5}]", "Колодец", null, null, null, null, null,
+                out var request, out var error, format), error);
+            Assert.True(request["format"].Value<bool>("landing_enabled"));
+            Assert.Equal(4.5, request["format"].Value<double>("landing_length"));
+            Assert.False(request["format"].Value<bool>("underline"));
+            Assert.Null(request["format"]["left_attachment"]);
+        }
+
+        [Fact]
+        public void Text_attachment_without_MText_is_refused_before_any_CAD_call()
+        {
+            var format = new LeaderFormatOptionsArguments { left_attachment = "middle_of_first_line" };
+            Assert.False(TextCreationTools.TryBuildLeaderRequest(
+                "[{\"x\":1,\"y\":2},{\"x\":4,\"y\":5}]", null, null, null, null, null, null,
+                out var request, out var error, format));
+            Assert.Null(request);
+            Assert.Contains("require non-empty MText", error);
+        }
+
+        [Fact]
+        public void Landing_overrides_are_valid_for_an_arrow_without_MText()
+        {
+            var format = new LeaderFormatOptionsArguments { landing_enabled = true, landing_length = 4.5 };
+            Assert.True(TextCreationTools.TryBuildLeaderRequest(
+                "[{\"x\":1,\"y\":2},{\"x\":4,\"y\":5}]", null, null, null, null, null, null,
+                out var request, out var error, format), error);
+            Assert.Null(request["text"]);
+        }
+
+        [Fact]
+        public void Text_format_can_supply_contents_and_override_base_appearance()
+        {
+            var format = new LeaderFormatOptionsArguments { right_attachment = "middle_of_first_line" };
+            var textFormat = new LeaderTextFormatOptions { contents = "Колодец\\PУзел", height = 3.5, bold = false };
+            Assert.True(TextCreationTools.TryBuildLeaderRequest(
+                "[{\"x\":1,\"y\":2},{\"x\":4,\"y\":5}]", null, null, null, 2.5, null, null,
+                out var request, out var error, format, textFormat), error);
+            Assert.True(AnnotationRequestValidation.TryReadLeader(request, out var input, out error), error);
+            Assert.Equal(textFormat.contents, input.Text);
+            Assert.Equal(3.5, input.Height);
+            Assert.False(request["text_format"].Value<bool>("bold"));
+            Assert.Null(request["text_format"]["italic"]);
+        }
+
+        [Fact]
+        public void Conflicting_text_and_formatted_contents_are_refused()
+        {
+            var textFormat = new LeaderTextFormatOptions { contents = "Текст из оформления" };
+            Assert.False(TextCreationTools.TryBuildLeaderRequest(
+                "[{\"x\":1,\"y\":2},{\"x\":4,\"y\":5}]", "Другой текст", null, null, null, null, null,
+                out var request, out var error, textFormat: textFormat));
+            Assert.Null(request);
+            Assert.Equal("provide either text or text_format.contents", error);
         }
 
         [Theory]

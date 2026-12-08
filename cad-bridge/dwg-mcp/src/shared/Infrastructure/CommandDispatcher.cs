@@ -72,6 +72,7 @@ namespace Bimwright.Dwg.Plugin
                 { "create_text",             new CreateTextHandler() },
                 { "create_mtext",            new CreateMTextHandler() },
                 { "reposition_leaders",       new RepositionLeadersHandler() },
+                { "set_leader_format",        new SetLeaderFormatHandler() },
                 { "create_leader",           new CreateLeaderHandler() },
                 { "insert_excel_ole",       new InsertExcelOleHandler() },
                 { "get_excel_ole_status",   new GetExcelOleStatusHandler() },

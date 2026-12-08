@@ -333,6 +333,12 @@ namespace Bimwright.Dwg.Plugin
             SchemaProperty.Required("changes", JTokenType.Array),
             SchemaProperty.Optional("dry_run", JTokenType.Boolean));
 
+        public static readonly CommandSchema SetLeaderFormat = CommandSchema.Object(
+            SchemaProperty.RequiredNonEmptyString("expected_document"),
+            SchemaProperty.RequiredNonEmptyString("expected_fingerprint"),
+            SchemaProperty.Required("changes", JTokenType.Array),
+            SchemaProperty.Optional("dry_run", JTokenType.Boolean));
+
         public static readonly CommandSchema CreateLeader = CommandSchema.Object(
             SchemaProperty.Required("points", JTokenType.Array),
             SchemaProperty.Optional("text", JTokenType.String),
@@ -340,7 +346,9 @@ namespace Bimwright.Dwg.Plugin
             SchemaProperty.Optional("color_index", JTokenType.Integer),
             SchemaProperty.Optional("height", JTokenType.Float, JTokenType.Integer),
             SchemaProperty.Optional("arrow_size", JTokenType.Float, JTokenType.Integer),
-            SchemaProperty.Optional("text_style", JTokenType.String));
+            SchemaProperty.Optional("text_style", JTokenType.String),
+            SchemaProperty.Optional("format", JTokenType.Object),
+            SchemaProperty.Optional("text_format", JTokenType.Object));
 
         public static readonly CommandSchema InsertExcelOle = CommandSchema.Object(
             SchemaProperty.RequiredNonEmptyString("expected_document"),

@@ -116,6 +116,7 @@ namespace Bimwright.Dwg.Tests
                 "dwg_set_crosshair_settings",
                 "dwg_set_layer_frozen",
                 "dwg_set_layer_lineweight",
+                "dwg_set_leader_format",
                 "dwg_set_lineweight",
                 "dwg_set_settings",
                 "dwg_set_system_variable",
