@@ -15,7 +15,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>bimwright-dwg</ToolCommandName>
     <PackageId>Bimwright.Dwg.Server</PackageId>
-    <Version>4.0.0</Version>
+    <Version>5.0.0</Version>
     <Authors>Khoa Le</Authors>
     <Description>MCP gateway for AutoCAD 2022-2027 DWG operations: geometry, explicit text editing, target routing, optional ToolBaker, and opt-in code execution.</Description>
     <PackageProjectUrl>https://github.com/bimwright/dwg-mcp</PackageProjectUrl>
@@ -50,9 +50,14 @@
     <Compile Include="..\shared\Cad\LineweightSpec.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Cad\CadWire.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Infrastructure\DocumentRoutingPolicy.cs" LinkBase="Shared\Infrastructure" />
+    <Compile Include="..\shared\Infrastructure\DocumentControlInput.cs" LinkBase="Shared\Infrastructure" />
+    <Compile Include="..\shared\Layers\LayerFrozenInput.cs" LinkBase="Shared\Layers" />
+    <Compile Include="..\shared\Documents\CopyBetweenDocumentsInput.cs" LinkBase="Shared\Documents" />
     <Compile Include="..\shared\Cad\SelectionReadInput.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Cad\PropertyStyleInput.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Annotation\LeaderRepositionInput.cs" LinkBase="Shared\Annotation" />
+    <Compile Include="..\shared\Annotation\LeaderFormatInput.cs" LinkBase="Shared\Annotation" />
+    <Compile Include="..\shared\Annotation\LeaderTextFormatOptions.cs" LinkBase="Shared\Annotation" />
     <Compile Include="..\shared\Annotation\AnnotationRequestValidation.cs" LinkBase="Shared\Annotation" />
     <Compile Include="..\shared\EntityBatch\EntityBatchInput.cs" LinkBase="Shared\EntityBatch" />
     <Compile Include="..\shared\Geometry\PolylineVertexEditInput.cs" LinkBase="Shared\Geometry" />
@@ -60,6 +65,7 @@
     <Compile Include="..\shared\Cad\CreateHatchInput.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Drawing\DrawingIdentityPolicy.cs" LinkBase="Shared\Drawing" />
     <Compile Include="..\shared\Tables\ExcelOleInput.cs" LinkBase="Shared\Tables" />
+    <Compile Include="..\shared\Tables\TableRequest.cs" LinkBase="Shared\Tables" />
     <Compile Include="..\shared\Blocks\BlockInspectionInput.cs" LinkBase="Shared\Blocks" />
     <Compile Include="..\shared\Blocks\BlockExplodeInput.cs" LinkBase="Shared\Blocks" />
     <Compile Include="..\shared\Hatches\HatchClipInput.cs" LinkBase="Shared\Hatches" />

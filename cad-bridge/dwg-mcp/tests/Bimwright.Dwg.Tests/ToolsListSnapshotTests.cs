@@ -23,6 +23,7 @@ namespace Bimwright.Dwg.Tests
             Assert.Equal(new[]
             {
                 "dwg_accept_bake_suggestion",
+                "dwg_activate_document",
                 "dwg_batch_execute",
                 "dwg_bind_current_xref",
                 "dwg_capture_view_image",
@@ -30,6 +31,7 @@ namespace Bimwright.Dwg.Tests
                 "dwg_change_layer",
                 "dwg_clip_hatches",
                 "dwg_collapse_and_rewrite",
+                "dwg_copy_between_documents",
                 "dwg_copy_entities",
                 "dwg_count_entities",
                 "dwg_create_aligned_dimension",
@@ -92,6 +94,7 @@ namespace Bimwright.Dwg.Tests
                 "dwg_move_network_endpoint",
                 "dwg_node_network",
                 "dwg_offset_entities",
+                "dwg_open_document",
                 "dwg_plan_block_explode",
                 "dwg_plan_hatch_clip",
                 "dwg_plot_pdf",
@@ -111,7 +114,9 @@ namespace Bimwright.Dwg.Tests
                 "dwg_send_code",
                 "dwg_set_block_attributes",
                 "dwg_set_crosshair_settings",
+                "dwg_set_layer_frozen",
                 "dwg_set_layer_lineweight",
+                "dwg_set_leader_format",
                 "dwg_set_lineweight",
                 "dwg_set_settings",
                 "dwg_set_system_variable",
@@ -120,6 +125,7 @@ namespace Bimwright.Dwg.Tests
                 "dwg_update_block_angles",
                 "dwg_update_texts",
                 "dwg_use_document",
+                "dwg_write_table_cells",
                 "dwg_zoom_extents",
                 "dwg_zoom_to_entity",
                 "dwg_zoom_window"
@@ -275,14 +281,17 @@ namespace Bimwright.Dwg.Tests
                 "BlockInspectionTools",
                 "BlockVariantTools",
                 "CodeTools",
+                "CopyBetweenDocumentsTools",
                 "CrosshairQueryTools",
                 "CrosshairWriteTools",
                 "DocumentTools",
+                "DocumentWriteTools",
                 "EntityStyleTools",
                 "GeneralSettingsQueryTools",
                 "GeneralSettingsWriteTools",
                 "HatchClipQueryTools",
                 "HatchClipWriteTools",
+                "LayerFrozenTools",
                 "LeaderTools",
                 "LispTools",
                 "MetaTools",
@@ -293,6 +302,7 @@ namespace Bimwright.Dwg.Tests
                 "ProxyWriteTools",
                 "QueryTools",
                 "TableQueryTools",
+                "TableWriteTools",
                 "TextQueryTools",
                 "ViewTools",
                 "XrefQueryTools",
@@ -342,7 +352,7 @@ namespace Bimwright.Dwg.Tests
 
             var annotationWriteTypeNames = InvokeToolTypeResolver(method, new[] { "annotation" }, readOnly: false);
             var annotationReadOnlyTypeNames = InvokeToolTypeResolver(method, new[] { "annotation" }, readOnly: true);
-            Assert.Equal(new[] { "AnnotationTools", "TableQueryTools", "TextCreationTools" }, annotationWriteTypeNames);
+            Assert.Equal(new[] { "AnnotationTools", "TableQueryTools", "TableWriteTools", "TextCreationTools" }, annotationWriteTypeNames);
             Assert.Equal(new[] { "TableQueryTools" }, annotationReadOnlyTypeNames);
 
             var dimensionWriteTypeNames = InvokeToolTypeResolver(method, new[] { "dimension" }, readOnly: false);
@@ -375,7 +385,7 @@ namespace Bimwright.Dwg.Tests
 
             var drawingWriteTypeNames = InvokeToolTypeResolver(method, new[] { "drawing" }, readOnly: false);
             var drawingReadOnlyTypeNames = InvokeToolTypeResolver(method, new[] { "drawing" }, readOnly: true);
-            Assert.Equal(new[] { "AnnotationTools", "DrawingTools", "DrawingWriteTools", "EntityBatchTools", "TableQueryTools", "TextCreationTools" }, drawingWriteTypeNames);
+            Assert.Equal(new[] { "AnnotationTools", "DrawingTools", "DrawingWriteTools", "EntityBatchTools", "TableQueryTools", "TableWriteTools", "TextCreationTools" }, drawingWriteTypeNames);
             Assert.Equal(new[] { "DrawingTools", "TableQueryTools" }, drawingReadOnlyTypeNames);
         }
 

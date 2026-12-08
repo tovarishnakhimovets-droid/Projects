@@ -197,6 +197,11 @@ namespace Bimwright.Dwg.Plugin.Cad
                 result["text_bounds"] = LeaderRepositionNative.Bounds(mLeader); }
             catch (Exception ex) { result["reposition_snapshot"] = null;
                 result["reposition_unavailable"] = ErrorSanitizer.Sanitize(ex.Message); }
+            if (hasText)
+            {
+                try { result["format_snapshot"] = LeaderFormatNative.Describe(mLeader); }
+                catch (Exception ex) { result["format_unavailable"] = ErrorSanitizer.Sanitize(ex.Message); }
+            }
             result["leader_count"] = mLeader.LeaderCount;
             result["leader_line_count"] = mLeader.LeaderLineCount;
             try

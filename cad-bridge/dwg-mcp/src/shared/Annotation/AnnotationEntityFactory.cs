@@ -92,7 +92,7 @@ namespace Bimwright.Dwg.Plugin.Annotation
             }
         }
 
-        private static bool TryResolveTextStyle(string name, Database database, Transaction transaction,
+        internal static bool TryResolveTextStyle(string name, Database database, Transaction transaction,
             out ObjectId id, out string error, bool validateDefault = false)
         {
             id = ObjectId.Null;
@@ -202,6 +202,14 @@ namespace Bimwright.Dwg.Plugin.Annotation
                     return false;
                 }
                 created.SetArrowSymbolId(leaderLineIndex, ObjectId.Null);
+                if (input.Format != null) LeaderFormatNative.Apply(created, input.Format);
+                if (input.TextFormat != null)
+                    LeaderTextFormatNative.Apply(created, input.TextFormat, database, transaction, input.Format?.Underline == false);
+                if (!created.GetFirstVertex(leaderLineIndex).IsEqualTo(ToPoint3d(input.ArrowPoint)))
+                {
+                    error = "native leader arrow tip does not match points[0]";
+                    return false;
+                }
                 return TransferToCaller(created, out entity, ref ownsEntity);
             }
             catch (System.Exception ex)

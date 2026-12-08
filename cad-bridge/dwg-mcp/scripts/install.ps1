@@ -102,8 +102,9 @@ if (-not $SourceDir) {
         $SourceDir = $PSScriptRoot
     }
 }
-if ($SourceDir -and (Test-Path $SourceDir)) {
-    $SourceDir = (Resolve-Path $SourceDir).Path
+if ($SourceDir -and (Test-Path -LiteralPath $SourceDir)) {
+    # The .NET manifest checks need a filesystem path, including for UNC shares.
+    $SourceDir = (Resolve-Path -LiteralPath $SourceDir).ProviderPath
 }
 if ($SourceDir) {
     $hasSetupLayout = (Test-Path (Join-Path $SourceDir 'bundle')) -or (Test-Path (Join-Path $SourceDir 'server'))

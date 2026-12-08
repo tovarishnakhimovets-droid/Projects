@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Bimwright.Dwg.Plugin.Documents;
 using Bimwright.Dwg.Plugin.Handlers;
 using Bimwright.Dwg.Plugin.ToolCatalog;
 
@@ -28,6 +29,8 @@ namespace Bimwright.Dwg.Plugin
             {
                 { "list_documents",          new DocumentRouting.ListCommand() },
                 { "use_document",            new DocumentRouting.UseCommand() },
+                { "open_document",           new DocumentRouting.OpenCommand() },
+                { "activate_document",       new DocumentRouting.ActivateCommand() },
                 { "get_drawing_info",        new GetDrawingInfoHandler() },
                 { "get_crosshair_settings",  new GetCrosshairSettingsHandler() },
                 { "set_crosshair_settings",  new SetCrosshairSettingsHandler() },
@@ -69,10 +72,12 @@ namespace Bimwright.Dwg.Plugin
                 { "create_text",             new CreateTextHandler() },
                 { "create_mtext",            new CreateMTextHandler() },
                 { "reposition_leaders",       new RepositionLeadersHandler() },
+                { "set_leader_format",        new SetLeaderFormatHandler() },
                 { "create_leader",           new CreateLeaderHandler() },
                 { "insert_excel_ole",       new InsertExcelOleHandler() },
                 { "get_excel_ole_status",   new GetExcelOleStatusHandler() },
                 { "read_table",              new ReadTableHandler() },
+                { "write_table_cells",       new WriteTableCellsHandler() },
                 { "list_blocks",             new ListBlocksHandler() },
                 { "get_block_attributes",    new GetBlockAttributesHandler() },
                 { "insert_block",            new InsertBlockHandler() },
@@ -88,11 +93,13 @@ namespace Bimwright.Dwg.Plugin
                 { "set_text_style",         new SetTextStyleHandler() },
                 { "match_properties",       new MatchPropertiesHandler() },
                 { "set_layer_lineweight",    new SetLayerLineweightHandler() },
+                { "set_layer_frozen",        new SetLayerFrozenHandler() },
                 { "create_hatch",            new CreateHatchHandler() },
                 { "move_entities",           new MoveEntitiesHandler() },
                 { "rotate_entities",         new RotateEntitiesHandler() },
                 { "scale_entities",          new ScaleEntitiesHandler() },
                 { "copy_entities",           new CopyEntitiesHandler() },
+                { "copy_between_documents", new CopyBetweenDocumentsCommand() },
                 { "erase_entities",          new EraseEntitiesHandler() },
                 { "offset_entities",         new OffsetEntitiesHandler() },
                 { "update_texts",            new UpdateTextsHandler() },
@@ -117,7 +124,7 @@ namespace Bimwright.Dwg.Plugin
                 { "save_drawing",            new SaveDrawingHandler() },
                 { "purge_drawing",           new PurgeDrawingHandler() },
             };
-            _commands.Add("apply_bake", new ApplyBakeSuggestionHandler((cmd, parameters) => ValidateCommand(cmd, parameters, out _)));
+            _commands.Add("apply_bake", new ApplyBakeSuggestionHandler(ValidateNestedCommand));
             _commands.Add("batch_execute", new BatchExecuteHandler(ExecuteCommand));
             _commands.Add("run_baked_tool", new RunBakedToolHandler(ExecuteCommand));
         }
@@ -167,6 +174,22 @@ namespace Bimwright.Dwg.Plugin
                 else if (cmd == "use_document")
                     result = DocumentInvoker.InvokeApplication(() => ExecuteCommand(
                         DocumentRouting.Resolve(documentId, allowMissingActive: true), cmd, parameters));
+                else if (DocumentRoutingPolicy.RequiresStandaloneDocumentRequest(cmd))
+                {
+                    if (documentId != null)
+                        return ErrorJson(id, cmd + " targets its own explicit document identity; omit the envelope document_id");
+                    if (DocumentRoutingPolicy.ChangesActiveDocument(cmd))
+                    {
+                        // MDI operations run in application context without taking a DWG lock.
+                        result = DocumentInvoker.InvokeApplication(() =>
+                        {
+                            var ready = ValidateCommand(cmd, parameters, out var handler);
+                            return ready.Ok ? handler.Execute(null, parameters) : ready;
+                        });
+                    }
+                    else if (cmd == "copy_between_documents") result = preflightHandler.Execute(null, parameters);
+                    else result = DocumentInvoker.Invoke(cmd, null, doc => preflightHandler.Execute(doc, parameters), parameters);
+                }
                 else result = DocumentInvoker.Invoke(cmd, documentId, doc => ExecuteCommand(doc, cmd, parameters), parameters);
 
                 string resultJson = null;
@@ -221,10 +244,21 @@ namespace Bimwright.Dwg.Plugin
 
         private CommandResult ExecuteCommand(Autodesk.AutoCAD.ApplicationServices.Document doc, string cmd, JToken parameters)
         {
-            var preflight = ValidateCommand(cmd, parameters, out var handler);
+            var preflight = ValidateNestedCommand(cmd, parameters, out var handler);
             if (!preflight.Ok)
                 return preflight;
             return handler.Execute(doc, parameters);
+        }
+
+        private CommandResult ValidateNestedCommand(string cmd, JToken parameters)
+            => ValidateNestedCommand(cmd, parameters, out _);
+
+        private CommandResult ValidateNestedCommand(string cmd, JToken parameters, out IAcadCommand handler)
+        {
+            handler = null;
+            return DocumentRoutingPolicy.RequiresStandaloneDocumentRequest(cmd)
+                ? CommandResult.Fail(cmd + " requires a standalone document request")
+                : ValidateCommand(cmd, parameters, out handler);
         }
 
         private static bool IsJobStatus(string cmd) => cmd == "get_lisp_status" || cmd == "get_excel_ole_status";

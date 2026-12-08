@@ -69,6 +69,40 @@ namespace Bimwright.Dwg.Plugin.Annotation
                 }
                 if (string.IsNullOrWhiteSpace(text)) text = null;
             }
+            LeaderTextFormatOptions textFormat = null;
+            if (obj["text_format"] != null)
+            {
+                if (!LeaderTextFormatOptions.TryParse(obj["text_format"], out textFormat, out error)) return false;
+                if (textFormat.contents != null)
+                {
+                    if (textToken?.Type == JTokenType.String)
+                    {
+                        error = "provide either text or text_format.contents";
+                        return false;
+                    }
+                    text = textFormat.contents;
+                }
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    error = "text_format requires non-empty MText";
+                    return false;
+                }
+            }
+            LeaderFormatOptions format = null;
+            if (obj["format"] != null)
+            {
+                if (!LeaderFormatOptions.TryParse(obj["format"], out format, out error)) return false;
+                if (format.Underline.HasValue && textFormat?.underline.HasValue == true)
+                {
+                    error = "set underline in either format or text_format";
+                    return false;
+                }
+                if (format.RequiresText && text == null)
+                {
+                    error = "format text attachment and underline require non-empty MText";
+                    return false;
+                }
+            }
             if (!TryReadNumber(obj, "height", 2.5, false, true, out var height, out error) ||
                 !TryReadNumber(obj, "arrow_size", 2.5, false, true, out var arrowSize, out error) ||
                 !TryReadOptionalName(obj, "text_style", out var textStyle, out error) ||
@@ -78,8 +112,9 @@ namespace Bimwright.Dwg.Plugin.Annotation
             input = new LeaderInput
             {
                 ArrowPoint = arrowPoint, TextPoint = textPoint, Text = text,
-                Height = height, ArrowSize = arrowSize, TextStyle = textStyle,
-                Layer = layer, ColorIndex = color
+                Height = textFormat?.find_text == null ? textFormat?.height ?? height : height, ArrowSize = arrowSize,
+                TextStyle = textFormat?.text_style ?? textStyle,
+                Layer = layer, ColorIndex = color, Format = format, TextFormat = textFormat
             };
             return true;
         }
@@ -306,5 +341,7 @@ namespace Bimwright.Dwg.Plugin.Annotation
         internal string TextStyle { get; set; }
         internal string Layer { get; set; }
         internal int ColorIndex { get; set; }
+        internal LeaderFormatOptions Format { get; set; }
+        internal LeaderTextFormatOptions TextFormat { get; set; }
     }
 }

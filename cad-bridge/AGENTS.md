@@ -24,14 +24,12 @@ source, not installed binaries. Missing source is a limitation to report, not a
 reason to create a replacement. The setup/development/release sequence is solely
 docs/TEAM_SETUP.md.
 
-The agent manages Git for authorized bridge work: setup, branches, staging,
-commits, fetch/pull, pushes, PR preparation and conflict analysis.
-The user has given standing authorization; do not ask again for each Git step
-or hand routine Git work back to the user. The user performs ordinary merges
-and PR merges; this is the user's latest explicit exception to that delegation.
-Each person uses a permanent branch; PRs target develop. If GitHub API/CLI access
-is unavailable, publish the branch and provide a compare link for the user's
-PR/merge instead of making plugin installation a prerequisite.
+Use the connected GitHub plugin for remote branches, commits and PRs. Compare
+the remote branch head before publishing and preserve concurrent work. The
+plugin operates on GitHub references. Local status and diffs are read-only
+checks; local fetch, pull, checkout and other Git mutations require a separate
+explicit instruction from the user. Each person uses a permanent branch. PRs
+target develop and the user performs ordinary merges and PR merges.
 The agent prepares changes, reviews, builds and offline-tests. The user
 performs AutoCAD UI actions and explicitly enabled live tests. Do not authorize
 live tests from a successful build. Explain new flags beside their commands.
@@ -40,36 +38,15 @@ chat's changes or switch its shared checkout underneath it.
 
 ## Before repository edits
 
-Once before starting a new editing task, inspect Git status, branches, upstreams,
-worktrees and any unfinished Git operation. Use the confirmed personal branch
-with matching origin/<branch> upstream and no overlapping chat edits. Continue
-your own unfinished authorized work without treating it as a new task; commit
-only reviewed changes belonging to that work. Never include another chat's
-unfinished changes just to make the checkout clean. Before updates, require
-no staged, unstaged or untracked changes. Local develop must exist, track origin/develop and
-not be checked out in another worktree. Then automatically run in order:
-`git pull --ff-only`, `git pull --ff-only origin develop`, then
-`git fetch origin refs/heads/develop:refs/heads/develop`.
-The pulls update the personal branch and include shared develop; --ff-only allows
-only fast-forward updates without a merge commit. The fetch advances local develop
-without switching branches or changing the personal upstream: left of the colon
-is the remote branch, right is the local branch. Never add + or force options.
-Finally require `git merge-base --is-ancestor develop HEAD` to succeed: local
-develop must be included in the personal branch even if GitHub changed between
-requests. This command only checks ancestry; it does not merge.
-
-If fast-forward is impossible, inspect both histories and report the concrete
-integration needed; the user performs the ordinary merge. Do not start it
-automatically. Review the resulting diff and run affected checks. Ask only
-when intent, ownership or conflict resolution is genuinely unclear, or access
-requires the user's participation. Preserve existing work; never auto-stash,
-rebase, reset or force to bypass a failed check. Switch branches only after
-checking cleanliness, worktree ownership and other chats' active paths.
-Do not pull during unfinished edits or for read-only/drawing-only work; fetch
-and integrate as needed after committing the work for publication/release.
-Report completed updates if a later step fails; do not roll them back. After
-updates, reread the applicable instructions and work log. The agent completes
-commits and pushes without a permission gate; only the merge remains with the user.
+Before edits, inspect local status, branch, upstream, worktrees and unfinished
+Git operations. Compare the personal branch and develop through the plugin.
+Continue an unfinished task from its known base and commit only reviewed changes
+belonging to it. Keep unrelated worktree changes out of the release, including
+other chats' entries in shared files. When the local and remote bases have
+diverged, inspect both histories before integrating. Preserve existing work and
+publish without force. Local synchronization follows the fast-forward steps in
+TEAM_SETUP.md after the user delegates it. Reread the instructions and work log
+after a base change.
 
 ## Hosts and CAD operations
 
@@ -90,6 +67,8 @@ operations require that target to be the active tab; never switch or fall back
 silently. Closed/reopened documents or listener restarts invalidate IDs. Omit the
 ID or pass null to follow the active tab again. Keep handles and identity with
 their own DWG; reread identity after changing the target.
+Use explicit dwg_open_document or dwg_activate_document for workflows that need
+to change the visible tab. Their contracts are in docs/TOOLS.md#documents.
 
 Before drawing edits read dwg_get_drawing_info and only the necessary objects.
 When the user refers to selected/highlighted objects, first call dwg_get_selection

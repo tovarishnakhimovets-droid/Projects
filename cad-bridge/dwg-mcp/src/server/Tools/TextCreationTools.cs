@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Bimwright.Dwg.Plugin.Annotation;
 using ModelContextProtocol.Server;
@@ -7,16 +8,34 @@ using Newtonsoft.Json.Linq;
 
 namespace Bimwright.Dwg.Server.Tools
 {
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    public sealed class LeaderFormatOptionsArguments
+    {
+        [Description("Enable or disable the horizontal landing.")]
+        public bool? landing_enabled { get; set; }
+        [Description("Positive landing length in WCS drawing units.")]
+        public double? landing_length { get; set; }
+        [Description("Left text attachment: top_of_first_line, middle_of_first_line, middle, middle_of_last_line, bottom_of_last_line, bottom_of_first_line.")]
+        public string left_attachment { get; set; }
+        [Description("Right text attachment; same choices as left_attachment.")]
+        public string right_attachment { get; set; }
+        [Description("Enable or disable native text underlining at the attachment.")]
+        public bool? underline { get; set; }
+
+        internal JObject ToJObject() => JObject.FromObject(this, JsonSerializer.Create(
+            new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
+    }
+
     [McpServerToolType]
     public class TextCreationTools
     {
         [McpServerTool(Name = "dwg_create_leader", ReadOnly = false, Idempotent = false), Description(
-            "Create one plain non-annotative MLeader: a straight segment from arrow tip to text, " +
-            "closed-filled arrow, no dogleg, landing or text frame. points is a JSON array of " +
-            "exactly two distinct WCS point objects at the same elevation, first the arrow tip. " +
-            "Positive height and arrow_size default to 2.5 drawing units. Optional text_style " +
-            "must be an existing local horizontal non-annotative style. Current styles and " +
-            "system variables are not modified. Available in drawing and annotation profiles.")]
+            "Create one non-annotative MLeader with a straight segment and closed-filled arrow. " +
+            "By default it has no landing, dogleg or text frame. Optional format sets the landing, " +
+            "text attachment and underline; optional text_format sets MText content and appearance. " +
+            "The first WCS point fixes the arrow tip. The second " +
+            "places the text anchor; AutoCAD may recalculate the leader terminal when formatting. " +
+            "Available in drawing and annotation profiles.")]
         public static Task<string> CreateLeader(
             [Description("JSON array of two WCS points: arrow tip, then text anchor; x/y required, z defaults to 0.")] string points,
             [Description("Optional MText annotation; omit for an arrow without text.")] string text = null,
@@ -24,17 +43,20 @@ namespace Bimwright.Dwg.Server.Tools
             [Description("ACI index 1-256; default 256 is ByLayer.")] int? color_index = null,
             [Description("Finite positive text height; default 2.5 drawing units.")] double? height = null,
             [Description("Finite positive arrow size; default 2.5 drawing units.")] double? arrow_size = null,
-            [Description("Optional existing local horizontal non-annotative text style.")] string text_style = null)
+            [Description("Optional existing local horizontal non-annotative text style.")] string text_style = null,
+            [Description("Optional format overrides. Attachment and underline require non-empty MText.")] LeaderFormatOptionsArguments format = null,
+            [Description("Optional MText formatting. Its height and text_style override the base values. Supply contents here or via text, never both.")] LeaderTextFormatOptions text_format = null)
         {
             if (!TryBuildLeaderRequest(points, text, layer, color_index, height, arrow_size,
-                text_style, out var request, out var error))
+                text_style, out var request, out var error, format, text_format))
                 return Task.FromResult(JsonConvert.SerializeObject(new { ok = false, error }));
             return ToolGateway.LoggedCall("create_leader", request, request);
         }
 
         internal static bool TryBuildLeaderRequest(string points, string text, string layer,
             int? colorIndex, double? height, double? arrowSize, string textStyle,
-            out JObject request, out string error)
+            out JObject request, out string error, LeaderFormatOptionsArguments format = null,
+            LeaderTextFormatOptions textFormat = null)
         {
             request = null;
             JArray vertices;
@@ -46,6 +68,8 @@ namespace Bimwright.Dwg.Server.Tools
             if (height.HasValue) candidate["height"] = height.Value;
             if (arrowSize.HasValue) candidate["arrow_size"] = arrowSize.Value;
             if (textStyle != null) candidate["text_style"] = textStyle;
+            if (format != null) candidate["format"] = format.ToJObject();
+            if (textFormat != null) candidate["text_format"] = textFormat.ToJObject();
             if (!AnnotationRequestValidation.TryReadLeader(candidate, out _, out error)) return false;
             request = candidate;
             return true;
