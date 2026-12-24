@@ -10,6 +10,74 @@ namespace Bimwright.Dwg.Plugin.Cad
     {
         private CreateHatchInput() { }
 
+        public string Pattern { get; private set; } = "SOLID";
+        public double Scale { get; private set; } = 1;
+        public double AngleDegrees { get; private set; }
+        public double[] Origin { get; private set; }
+        public bool DryRun { get; private set; }
+        public string Document { get; private set; }
+        public string Fingerprint { get; private set; }
+        public bool Guarded => Document != null;
+
+        private static bool Number(JToken token, double min, double max, out double value)
+        {
+            value = 0;
+            if (token?.Type != JTokenType.Float && token?.Type != JTokenType.Integer) return false;
+            if (!double.TryParse(token.ToString(Newtonsoft.Json.Formatting.None), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out value)) return false;
+            return value >= min && value <= max;
+        }
+
+        private string ParsePattern(JObject obj)
+        {
+            if (IsProvided(obj["pattern_name"]))
+            {
+                if (obj["pattern_name"].Type != JTokenType.String) return "pattern_name must be a string";
+                Pattern = obj["pattern_name"].Value<string>().ToUpperInvariant();
+                if (Pattern.Length < 1 || Pattern.Length > 31 ||
+                    Pattern.Any(c => !(c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_')))
+                    return "pattern_name must be a predefined AutoCAD name (1-31 ASCII letters, digits, - or _)";
+            }
+            if (Pattern == "SOLID" && (IsProvided(obj["pattern_scale"]) ||
+                IsProvided(obj["angle_degrees"]) || IsProvided(obj["origin"])))
+                return "SOLID does not support pattern_scale, angle_degrees or origin";
+            if (IsProvided(obj["pattern_scale"]))
+            {
+                if (!Number(obj["pattern_scale"], 1e-8, 1e8, out var scale))
+                    return "pattern_scale must be between 1e-8 and 1e8";
+                Scale = scale;
+            }
+            if (IsProvided(obj["angle_degrees"]))
+            {
+                if (!Number(obj["angle_degrees"], -360, 360, out var angle))
+                    return "angle_degrees must be between -360 and 360";
+                AngleDegrees = angle;
+            }
+            if (IsProvided(obj["origin"]))
+            {
+                if (!(obj["origin"] is JArray xy) || xy.Count != 2 ||
+                    !Number(xy[0], -1e10, 1e10, out var x) || !Number(xy[1], -1e10, 1e10, out var y))
+                    return "origin must contain two numeric plane coordinates within +/-1e10";
+                Origin = new[] { x, y };
+            }
+
+            // Preserve legacy SOLID writes. Every extended request requires drawing identity.
+            if (Pattern == "SOLID" && !IsProvided(obj["dry_run"]) &&
+                !IsProvided(obj["expected_document"]) && !IsProvided(obj["expected_fingerprint"])) return null;
+            if (obj["expected_document"]?.Type != JTokenType.String ||
+                string.IsNullOrWhiteSpace(obj.Value<string>("expected_document")))
+                return "expected_document must identify the active drawing";
+            Document = obj.Value<string>("expected_document");
+            if (obj["expected_fingerprint"]?.Type != JTokenType.String ||
+                !Guid.TryParse(obj.Value<string>("expected_fingerprint"), out var id) || id == Guid.Empty)
+                return "expected_fingerprint must be a nonempty drawing GUID";
+            Fingerprint = obj.Value<string>("expected_fingerprint");
+            if (IsProvided(obj["dry_run"]) && obj["dry_run"].Type != JTokenType.Boolean)
+                return "dry_run must be boolean";
+            DryRun = obj.Value<bool?>("dry_run") ?? true;
+            return null;
+        }
+
         public string BoundaryHandle { get; private set; }
         public long BoundaryHandleValue { get; private set; }
         public string Layer { get; private set; }
@@ -129,7 +197,9 @@ namespace Bimwright.Dwg.Plugin.Cad
                 Associative = associative,
                 DrawOrder = drawOrder
             };
-            return true;
+            error = input.ParsePattern(obj);
+            if (error != null) input = null;
+            return error == null;
         }
 
         private static bool IsProvided(JToken token)

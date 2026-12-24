@@ -4,6 +4,7 @@ using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Bimwright.Dwg.Plugin.Cad;
+using Bimwright.Dwg.Plugin.Drawing;
 using Newtonsoft.Json.Linq;
 
 namespace Bimwright.Dwg.Plugin.Handlers
@@ -11,7 +12,7 @@ namespace Bimwright.Dwg.Plugin.Handlers
     public class CreateHatchHandler : IAcadCommand
     {
         public string Name => "create_hatch";
-        public string Description => "Create a solid hatch from one circle or closed lightweight polyline in the current drawing space.";
+        public string Description => "Create a solid or patterned hatch from one circle or closed lightweight polyline in the current drawing space.";
         public CommandSchema Schema => CommandSchemas.CreateHatch;
 
         public CommandResult Execute(Document doc, JToken parameters)
@@ -29,6 +30,12 @@ namespace Bimwright.Dwg.Plugin.Handlers
                 var db = doc.Database;
                 if (db == null)
                     return CommandResult.Fail("the active document has no database");
+
+                if (input.Guarded)
+                {
+                    var error = DocumentGuard.Validate(doc, input.Document, input.Fingerprint);
+                    if (error != null) return CommandResult.Fail(error);
+                }
 
                 using (var tx = db.TransactionManager.StartTransaction())
                 {
@@ -81,7 +88,17 @@ namespace Bimwright.Dwg.Plugin.Handlers
 
                         var hatchId = currentSpace.AppendEntity(hatch);
                         tx.AddNewlyCreatedDBObject(hatch, true);
-                        hatch.SetHatchPattern(HatchPatternType.PreDefined, "SOLID");
+                        stage = "set_pattern";
+                        hatch.SetHatchPattern(HatchPatternType.PreDefined, input.Pattern);
+                        if (input.Pattern != "SOLID")
+                        {
+                            hatch.PatternScale = input.Scale;
+                            hatch.PatternAngle = input.AngleDegrees * Math.PI / 180;
+                            if (input.Origin != null)
+                                hatch.Origin = new Point2d(input.Origin[0], input.Origin[1]);
+                            // Regenerate the definition after changing scale, orientation and origin.
+                            hatch.SetHatchPattern(HatchPatternType.PreDefined, input.Pattern);
+                        }
                         // Autodesk requires database residency before Associative,
                         // and Associative must be set before building the loop.
                         double? verifiedArea = null;
@@ -102,12 +119,12 @@ namespace Bimwright.Dwg.Plugin.Handlers
                             stage = "evaluate_hatch";
                             hatch.EvaluateHatch(true);
                             // An inaccessible or incorrect native area must abort the
-                            // transaction, rather than leave an unusable SOLID hatch.
+                            // transaction, rather than leave an unusable hatch.
                             double expectedArea = polyline.Area;
                             stage = "validate_boundary_regions";
                             double actualArea = Bimwright.Dwg.Plugin.Hatches.HatchBoundaryArea.Read(hatch);
                             if (double.IsNaN(actualArea) || double.IsInfinity(actualArea) ||
-                                expectedArea <= 0 || Math.Abs(actualArea - expectedArea) > Math.Max(1.0, expectedArea * 1e-8))
+                                expectedArea <= 0 || Math.Abs(actualArea - expectedArea) > Math.Max(input.Pattern == "SOLID" ? 1.0 : 1e-10, expectedArea * 1e-8))
                                 throw new InvalidOperationException("created hatch area differs from its boundary");
                             verifiedArea = actualArea;
                         }
@@ -117,6 +134,19 @@ namespace Bimwright.Dwg.Plugin.Handlers
                             hatch.EvaluateHatch(true);
                         }
 
+                        stage = "verify_pattern";
+                        if (input.Pattern != "SOLID")
+                        {
+                            if (hatch.IsSolidFill || !string.Equals(hatch.PatternName, input.Pattern, StringComparison.OrdinalIgnoreCase) ||
+                                Math.Abs(hatch.PatternScale - input.Scale) > input.Scale * 1e-8 ||
+                                Math.Abs(Math.IEEERemainder(hatch.PatternAngle - input.AngleDegrees * Math.PI / 180, 2 * Math.PI)) > 1e-8 ||
+                                (input.Origin != null && hatch.Origin.GetDistanceTo(new Point2d(input.Origin[0], input.Origin[1])) > 1e-7))
+                                throw new InvalidOperationException("pattern readback differs from requested settings");
+                            if (hatch.NumberOfHatchLines < 1)
+                                throw new InvalidOperationException("empty pattern, check scale and origin");
+                        }
+
+                        stage = "draw_order";
                         var hatchIds = new ObjectIdCollection { hatchId };
                         if (input.DrawOrder == "above_entities")
                         {
@@ -130,7 +160,13 @@ namespace Bimwright.Dwg.Plugin.Handlers
 
                         var result = new
                         {
-                            handle = hatch.Handle.ToString(),
+                            handle = input.DryRun ? null : hatch.Handle.ToString(),
+                            dry_run = input.DryRun,
+                            committed = !input.DryRun,
+                            pattern_scale = hatch.PatternScale,
+                            angle_degrees = hatch.PatternAngle * 180 / Math.PI,
+                            origin = input.Pattern == "SOLID" ? null : new[] { hatch.Origin.X, hatch.Origin.Y },
+                            line_count = input.Pattern == "SOLID" ? 0 : hatch.NumberOfHatchLines,
                             boundary_handle = boundary.Handle.ToString(),
                             pattern = hatch.PatternName,
                             layer = layerName,
@@ -140,7 +176,8 @@ namespace Bimwright.Dwg.Plugin.Handlers
                             area_source = verifiedArea.HasValue ? "native boundary regions" : null,
                             draw_order = input.DrawOrder
                         };
-                        tx.Commit();
+                        if (input.DryRun) tx.Abort();
+                        else tx.Commit();
                         return CommandResult.Success(result);
                     }
                 }
