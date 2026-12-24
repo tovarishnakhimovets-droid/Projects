@@ -294,6 +294,13 @@ namespace Bimwright.Dwg.Plugin
             SchemaProperty.Optional("layer", JTokenType.String),
             SchemaProperty.Optional("color_index", JTokenType.Integer));
 
+        public static readonly CommandSchema CreateDimension = CommandSchema.Object(
+            SchemaProperty.RequiredNonEmptyString("expected_document"),
+            SchemaProperty.RequiredNonEmptyString("expected_fingerprint"),
+            SchemaProperty.RequiredNonEmptyString("expected_space_record"),
+            SchemaProperty.Required("dimensions", JTokenType.Array),
+            SchemaProperty.Optional("dry_run", JTokenType.Boolean));
+
         public static readonly CommandSchema CreateEntities = CommandSchema.Object(
             SchemaProperty.RequiredNonEmptyString("expected_document"),
             SchemaProperty.RequiredNonEmptyString("expected_fingerprint"),

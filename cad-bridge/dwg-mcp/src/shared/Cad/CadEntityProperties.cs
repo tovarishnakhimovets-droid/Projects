@@ -62,6 +62,20 @@ namespace Bimwright.Dwg.Plugin.Cad
                 case MText mText:
                     DescribeMText(result, mText, tx);
                     break;
+                case Dimension dimension:
+                    try
+                    {
+                        result["style_name"] = ((DimStyleTableRecord)tx.GetObject(dimension.DimensionStyle, OpenMode.ForRead)).Name;
+                        result["dimension_text"] = dimension.DimensionText;
+                        result["measurement"] = dimension.Measurement;
+                        result["measurement_unit"] = dimension is Point3AngularDimension || dimension is LineAngularDimension2
+                            ? "radians" : "drawing_units";
+                    }
+                    catch (Autodesk.AutoCAD.Runtime.Exception ex)
+                    {
+                        result["dimension_unavailable"] = ErrorSanitizer.Sanitize(ex.Message);
+                    }
+                    break;
                 case MLeader mLeader:
                     DescribeMLeader(result, mLeader);
                     break;

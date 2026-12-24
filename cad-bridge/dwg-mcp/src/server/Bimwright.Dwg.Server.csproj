@@ -60,6 +60,8 @@
     <Compile Include="..\shared\Annotation\LeaderTextFormatOptions.cs" LinkBase="Shared\Annotation" />
     <Compile Include="..\shared\Annotation\AnnotationRequestValidation.cs" LinkBase="Shared\Annotation" />
     <Compile Include="..\shared\EntityBatch\EntityBatchInput.cs" LinkBase="Shared\EntityBatch" />
+    <Compile Include="..\shared\Dimensions\DimensionBatchInput.cs" LinkBase="Shared\Dimensions" />
+    <Compile Include="..\shared\Dimensions\DimensionRequestValidator.cs" LinkBase="Shared\Dimensions" />
     <Compile Include="..\shared\Geometry\PolylineVertexEditInput.cs" LinkBase="Shared\Geometry" />
     <Compile Include="..\shared\Cad\ListTextStylesInput.cs" LinkBase="Shared\Cad" />
     <Compile Include="..\shared\Cad\CreateHatchInput.cs" LinkBase="Shared\Cad" />

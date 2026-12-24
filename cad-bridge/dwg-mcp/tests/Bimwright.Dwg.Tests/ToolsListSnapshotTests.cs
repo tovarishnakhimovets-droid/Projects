@@ -40,6 +40,7 @@ namespace Bimwright.Dwg.Tests
                 "dwg_create_block_variant",
                 "dwg_create_circle",
                 "dwg_create_diameter_dimension",
+                "dwg_create_dimension",
                 "dwg_create_ellipse",
                 "dwg_create_entities",
                 "dwg_create_hatch",

@@ -20,12 +20,12 @@ namespace Bimwright.Dwg.Tests
         {
             var profiles = new[]
             {
-                ("query,modify,drawing,view", false, 86),
-                ("query,modify,drawing,view,annotation", false, 86),
+                ("query,modify,drawing,view", false, 87),
+                ("query,modify,drawing,view,annotation", false, 87),
                 ("query,modify,drawing,view", true, 33),
                 ("query", false, 24), ("modify", false, 43),
-                ("drawing", false, 16), ("annotation", false, 7),
-                ("drawing,annotation", false, 16),
+                ("drawing", false, 17), ("annotation", false, 7),
+                ("drawing,annotation", false, 17),
                 ("drawing", true, 5), ("annotation", true, 2)
             };
             foreach (string target in new[] { "2026", "2027" })
@@ -203,6 +203,12 @@ namespace Bimwright.Dwg.Tests
 
             if (!readOnly && enabled.Contains("drawing"))
             {
+                var dimension = Assert.Single(tools, tool => tool.ProtocolTool.Name == "dwg_create_dimension").ProtocolTool;
+                AssertRequired(dimension.InputSchema, "expected_document", "expected_fingerprint", "expected_space_record", "dimensions");
+                var spec = TypedArrayItem(dimension.InputSchema, dimension.InputSchema, "dimensions");
+                AssertRequired(spec, "type", "dimension_line_point");
+                Assert.True(dimension.InputSchema.GetProperty("properties").GetProperty("dry_run").GetProperty("default").GetBoolean());
+                Assert.True(spec.GetProperty("properties").TryGetProperty("points", out _));
                 var batch = Assert.Single(tools, tool => tool.ProtocolTool.Name == "dwg_create_entities").ProtocolTool;
                 Assert.False(batch.Annotations.ReadOnlyHint);
                 Assert.False(batch.Annotations.IdempotentHint);
@@ -211,7 +217,11 @@ namespace Bimwright.Dwg.Tests
                 foreach (string name in new[] { "id", "type", "layer", "start", "center", "position", "points", "boundary_id" })
                     Assert.True(item.GetProperty("properties").TryGetProperty(name, out _), "Missing typed entity field: " + name);
             }
-            else Assert.DoesNotContain("dwg_create_entities", names);
+            else
+            {
+                Assert.DoesNotContain("dwg_create_entities", names);
+                Assert.DoesNotContain("dwg_create_dimension", names);
+            }
 
             if (!readOnly && enabled.Contains("modify"))
             {

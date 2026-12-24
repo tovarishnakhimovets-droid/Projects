@@ -42,6 +42,7 @@ namespace Bimwright.Dwg.Plugin.Handlers
                 document_read_only = identity.IsReadOnlyDocument,
                 dbmod = identity.DatabaseModified,
                 current_layer = GetCurrentLayerName(db),
+                current_dimstyle = GetCurrentDimensionStyle(db),
                 current_space = db.TileMode ? "model" : "paper",
                 current_space_record = GetCurrentSpaceRecordName(db),
                 current_layout = GetCurrentLayoutName(db),
@@ -52,6 +53,16 @@ namespace Bimwright.Dwg.Plugin.Handlers
                 aunits = db.Aunits,
                 measurement = db.Measurement.ToString()
             });
+        }
+
+        private static string GetCurrentDimensionStyle(Database db)
+        {
+            try
+            {
+                using (var tx = db.TransactionManager.StartOpenCloseTransaction())
+                    return ((DimStyleTableRecord)tx.GetObject(db.Dimstyle, OpenMode.ForRead)).Name;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception) { return null; }
         }
 
         private static string GetCurrentLayerName(Database db)

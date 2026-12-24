@@ -8,6 +8,38 @@ namespace Bimwright.Dwg.Plugin.Dimensions
 {
     internal static class DimensionEntityFactory
     {
+        internal static Dimension Create(DimensionStep step, ObjectId styleId, RadialDimensionTarget radial)
+        {
+            if (step.Spec.type == "angular")
+                return new Point3AngularDimension(ToPoint3d(step.Vertex), ToPoint3d(step.Start),
+                    ToPoint3d(step.End), ToPoint3d(step.LinePoint), string.Empty, styleId);
+
+            var args = new JObject { ["dimension_line_point"] = PointObject(step.LinePoint) };
+            Dimension dimension;
+            string error;
+            bool created;
+            if (step.Spec.type == "linear" || step.Spec.type == "aligned")
+            {
+                args["start"] = PointObject(step.Start);
+                args["end"] = PointObject(step.End);
+                args["rotation"] = step.Spec.rotation ?? 0;
+                created = step.Spec.type == "linear"
+                    ? TryCreateLinear(args, styleId, out dimension, out error)
+                    : TryCreateAligned(args, styleId, out dimension, out error);
+            }
+            else
+            {
+                created = step.Spec.type == "radius"
+                    ? TryCreateRadial(args, styleId, radial, out dimension, out error)
+                    : TryCreateDiameter(args, styleId, radial, out dimension, out error);
+            }
+            if (!created) throw new ArgumentException(error);
+            return dimension;
+        }
+
+        private static JObject PointObject(CadPointInput point)
+            => new JObject { ["x"] = point.X, ["y"] = point.Y, ["z"] = point.Z };
+
         internal static bool TryCreateLinear(
             JObject obj,
             ObjectId dimensionStyleId,
