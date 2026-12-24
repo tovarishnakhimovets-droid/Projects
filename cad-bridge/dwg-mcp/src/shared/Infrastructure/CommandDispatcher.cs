@@ -83,6 +83,7 @@ namespace Bimwright.Dwg.Plugin
                 { "insert_block",            new InsertBlockHandler() },
                 { "set_block_attributes",    new SetBlockAttributesHandler() },
                 { "explode_block",           new ExplodeBlockHandler() },
+                { "create_dimension",        new CreateDimensionHandler() },
                 { "create_linear_dimension", new CreateLinearDimensionHandler() },
                 { "create_aligned_dimension", new CreateAlignedDimensionHandler() },
                 { "create_radial_dimension", new CreateRadialDimensionHandler() },

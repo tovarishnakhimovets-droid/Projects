@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Bimwright.Dwg.Plugin.Dimensions;
 using ModelContextProtocol.Server;
 using Newtonsoft.Json.Linq;
 
@@ -10,6 +11,35 @@ namespace Bimwright.Dwg.Server.Tools
     [McpServerToolType]
     public class DrawingWriteTools
     {
+        [McpServerTool(Name = "dwg_create_dimension", ReadOnly = false, Idempotent = false), Description(
+            "Create 1-200 editable native dimensions in the active DWG in one transaction. " +
+            "Use document_path, fingerprint and current_space_record from dwg_get_drawing_info. " +
+            "WCS [x,y] or [x,y,z], constant elevation per item. Geometry is measured at creation, " +
+            "without associative links to source objects. Preview first, then use dry_run=false. No save.")]
+        public static Task<string> CreateDimension(string expected_document, string expected_fingerprint,
+            string expected_space_record, DimensionSpec[] dimensions, bool dry_run = true)
+        {
+            if (ServerState.IsReadOnly) return Task.FromResult(ServerState.ReadOnlyError("dwg_create_dimension"));
+            var input = new DimensionBatchInput
+            {
+                expected_document = expected_document,
+                expected_fingerprint = expected_fingerprint,
+                expected_space_record = expected_space_record,
+                dimensions = dimensions,
+                dry_run = dry_run
+            };
+            try
+            {
+                var plan = input.Plan();
+                return ToolGateway.LoggedCall("create_dimension", new { count = plan.Count, dry_run },
+                    input, DocumentRequestTarget.FollowActive);
+            }
+            catch (System.ArgumentException ex)
+            {
+                return Task.FromResult(JsonSerializer.Serialize(new { ok = false, error = ex.Message }));
+            }
+        }
+
         [McpServerTool(Name = "dwg_select_layout", ReadOnly = false), Description(
             "Explicitly select an existing layout in the active guarded DWG and enter paper space for a sheet. Requires exact current layout. dry_run defaults true. Changes editor view only; no new layout or drawing save.")]
         public static Task<string> SelectLayout(string expected_document, string expected_fingerprint, string layout_name,
