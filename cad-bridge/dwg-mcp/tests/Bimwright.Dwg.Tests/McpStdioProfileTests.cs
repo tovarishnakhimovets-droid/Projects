@@ -98,6 +98,7 @@ namespace Bimwright.Dwg.Tests
             Assert.Equal(enabled.Contains("query"), names.Contains("dwg_list_xrefs", StringComparer.Ordinal));
             Assert.Equal(enabled.Contains("query"), names.Contains("dwg_plan_block_explode", StringComparer.Ordinal));
             Assert.Equal(enabled.Contains("query"), names.Contains("dwg_plan_hatch_clip", StringComparer.Ordinal));
+            Assert.Equal(!readOnly && enabled.Contains("modify"), names.Contains("dwg_create_hatch", StringComparer.Ordinal));
             Assert.Equal(!readOnly && enabled.Contains("modify"), names.Contains("dwg_clip_hatches", StringComparer.Ordinal));
             Assert.Equal(!readOnly && enabled.Contains("modify"), names.Contains("dwg_manage_xrefs", StringComparer.Ordinal));
             Assert.Equal(!readOnly && enabled.Contains("modify"), names.Contains("dwg_bind_current_xref", StringComparer.Ordinal));
@@ -253,6 +254,17 @@ namespace Bimwright.Dwg.Tests
 
             if (!readOnly && enabled.Contains("modify"))
             {
+                var hatch = Assert.Single(tools, tool => tool.ProtocolTool.Name == "dwg_create_hatch").ProtocolTool;
+                Assert.False(hatch.Annotations.ReadOnlyHint);
+                AssertRequired(hatch.InputSchema, "boundary_handle");
+                var hatchFields = hatch.InputSchema.GetProperty("properties");
+                foreach (var key in new[] { "pattern_name", "expected_document", "expected_fingerprint" })
+                    AssertSchemaType(hatchFields.GetProperty(key), "string", allowNull: true);
+                foreach (var key in new[] { "pattern_scale", "angle_degrees" })
+                    AssertSchemaType(hatchFields.GetProperty(key), "number", allowNull: true);
+                AssertSchemaType(hatchFields.GetProperty("dry_run"), "boolean", allowNull: true);
+                AssertSchemaType(hatchFields.GetProperty("origin").GetProperty("items"), "number");
+
                 var reposition = Assert.Single(tools, tool => tool.ProtocolTool.Name == "dwg_reposition_leaders").ProtocolTool;
                 AssertRequired(reposition.InputSchema, "expected_document", "expected_fingerprint", "changes");
                 var change = TypedArrayItem(reposition.InputSchema, reposition.InputSchema, "changes", allowNull: true);

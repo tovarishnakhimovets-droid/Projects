@@ -267,6 +267,8 @@ namespace Bimwright.Dwg.Plugin.Cad
             result["solid_fill"] = hatch.IsSolidFill;
             result["pattern_scale"] = hatch.PatternScale;
             result["pattern_angle"] = hatch.PatternAngle;
+            if (!hatch.IsSolidFill && !hatch.IsGradient)
+                result["pattern_origin"] = new[] { hatch.Origin.X, hatch.Origin.Y };
             result["is_associative"] = hatch.Associative;
             result["loop_count"] = hatch.NumberOfLoops;
 

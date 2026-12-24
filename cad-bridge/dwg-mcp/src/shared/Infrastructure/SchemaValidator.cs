@@ -425,7 +425,14 @@ namespace Bimwright.Dwg.Plugin
             SchemaProperty.Optional("color_index", JTokenType.Integer),
             SchemaProperty.Optional("color_rgb", JTokenType.Array),
             SchemaProperty.Optional("associative", JTokenType.Boolean),
-            SchemaProperty.Optional("draw_order", JTokenType.String));
+            SchemaProperty.Optional("draw_order", JTokenType.String),
+            SchemaProperty.Optional("pattern_name", JTokenType.String),
+            SchemaProperty.Optional("pattern_scale", JTokenType.Float, JTokenType.Integer),
+            SchemaProperty.Optional("angle_degrees", JTokenType.Float, JTokenType.Integer),
+            SchemaProperty.Optional("origin", JTokenType.Array),
+            SchemaProperty.Optional("expected_document", JTokenType.String),
+            SchemaProperty.Optional("expected_fingerprint", JTokenType.String),
+            SchemaProperty.Optional("dry_run", JTokenType.Boolean));
 
         public static readonly CommandSchema MoveEntities = CommandSchema.Object(
             SchemaProperty.Required("handles", JTokenType.Array),

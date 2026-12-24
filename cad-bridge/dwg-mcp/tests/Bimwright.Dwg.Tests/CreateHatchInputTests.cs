@@ -6,10 +6,77 @@ namespace Bimwright.Dwg.Tests
 {
     public class CreateHatchInputTests
     {
+        private static JObject Pattern() => new JObject
+        {
+            ["boundary_handle"] = "1AB",
+            ["pattern_name"] = "ansi31",
+            ["expected_document"] = @"D:\test.dwg",
+            ["expected_fingerprint"] = "{10000000-0000-0000-0000-000000000001}"
+        };
+
+        [Theory]
+        [InlineData("ANSI31")]
+        [InlineData("AR-B816")]
+        [InlineData("BRICK")]
+        [InlineData("EARTH")]
+        public void PatternPreviewAndApply(string name)
+        {
+            var request = Pattern();
+            request["pattern_name"] = name.ToLowerInvariant();
+            request["origin"] = new JArray(-12, 4.25);
+            request["angle_degrees"] = -45;
+            request["pattern_scale"] = 0.001;
+            Assert.True(CreateHatchInput.TryParse(request, out var input, out var error), error);
+            Assert.True(input.Guarded && input.DryRun);
+            Assert.Equal(name, input.Pattern);
+            Assert.Equal(-45d, input.AngleDegrees);
+            Assert.Equal(0.001, input.Scale);
+            Assert.Equal(new[] { -12d, 4.25 }, input.Origin);
+            request["dry_run"] = false;
+            Assert.True(CreateHatchInput.TryParse(request, out input, out error), error);
+            Assert.False(input.DryRun);
+        }
+
+        [Theory]
+        [InlineData("pattern_name", "'../file.pat'")]
+        [InlineData("pattern_name", "''")]
+        [InlineData("pattern_scale", "0")]
+        [InlineData("pattern_scale", "-1")]
+        [InlineData("pattern_scale", "1e10")]
+        [InlineData("angle_degrees", "361")]
+        [InlineData("origin", "[1]")]
+        [InlineData("origin", "[1,'2']")]
+        [InlineData("origin", "[1,2,3]")]
+        [InlineData("origin", "[1,1e11]")]
+        [InlineData("expected_document", "null")]
+        [InlineData("expected_fingerprint", "null")]
+        [InlineData("expected_fingerprint", "'00000000-0000-0000-0000-000000000000'")]
+        [InlineData("dry_run", "'true'")]
+        public void InvalidPatternsFailBeforeDispatch(string field, string json)
+        {
+            var request = Pattern();
+            request[field] = JToken.Parse(json);
+            Assert.False(CreateHatchInput.TryParse(request, out var input, out var error));
+            Assert.Null(input);
+            Assert.Contains(field, error);
+        }
+
+        [Fact]
+        public void PreventAccidentalSolidWrites()
+        {
+            var request = new JObject { ["boundary_handle"] = "1A", ["dry_run"] = true };
+            Assert.False(CreateHatchInput.TryParse(request, out _, out _));
+            request.Remove("dry_run");
+            request["origin"] = new JArray(1, 2);
+            Assert.False(CreateHatchInput.TryParse(request, out _, out _));
+        }
+
         [Fact]
         public void DefaultsKeepBoundaryLayerAndByLayerColor()
         {
             Assert.True(CreateHatchInput.TryParse(JObject.Parse("{\"boundary_handle\":\"1aB\"}"), out var input, out var error), error);
+            Assert.False(input.Guarded || input.DryRun);
+            Assert.Equal("SOLID", input.Pattern);
             Assert.Equal(0x1abL, input.BoundaryHandleValue);
             Assert.Null(input.Layer);
             Assert.Null(input.ColorIndex);

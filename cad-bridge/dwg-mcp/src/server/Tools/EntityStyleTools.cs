@@ -53,9 +53,10 @@ namespace Bimwright.Dwg.Server.Tools
         }
 
         [McpServerTool(Name = "dwg_create_hatch", ReadOnly = false, Idempotent = false), Description(
-            "Create one SOLID Hatch inside a Circle or a closed planar lightweight Polyline " +
-            "identified by boundary_handle in the current space. Holes/islands and other " +
-            "patterns are not supported. layer must exist; defaults to the boundary layer. " +
+            "Create one native SOLID or predefined pattern Hatch in a Circle or closed lightweight Polyline. " +
+            "One loop, no holes. For patterns supply expected_document and expected_fingerprint from drawing info. " +
+            "Guarded calls preview by default. Apply with dry_run=false. Legacy unguarded SOLID writes directly. " +
+            "Layer must exist, defaults to boundary layer. " +
             "Use either ACI color_index or true color_rgb [r,g,b], or omit both for ByLayer. " +
             "above_entities places the fill above existing entities and the boundary above " +
             "the fill; below_entities puts the fill at the bottom. Returns the hatch handle. " +
@@ -66,7 +67,14 @@ namespace Bimwright.Dwg.Server.Tools
             [Description("Optional ACI index 1-256 (256 means ByLayer). Cannot be combined with color_rgb.")] int? color_index = null,
             [Description("Optional true color [r,g,b], exactly three integers 0-255. White: [255,255,255].")] int[] color_rgb = null,
             [Description("Associate the hatch with its boundary.")] bool associative = true,
-            [Description("above_entities or below_entities.")] string draw_order = "above_entities")
+            [Description("above_entities or below_entities.")] string draw_order = "above_entities",
+            [Description("Existing predefined name, e.g. ANSI31, BRICK, AR-B816, EARTH. Default SOLID.")] string pattern_name = null,
+            [Description("Pattern scale 1e-8 to 1e8, default 1.")] double? pattern_scale = null,
+            [Description("Rotation relative to the pattern in degrees (-360..360), default 0.")] double? angle_degrees = null,
+            [Description("Pattern origin [x,y] in the boundary plane, WCS XY for +Z.")] double[] origin = null,
+            [Description("Exact active document_path.")] string expected_document = null,
+            [Description("Active drawing fingerprint GUID.")] string expected_fingerprint = null,
+            [Description("Preview without committing. Requires document identity.")] bool? dry_run = null)
         {
             var request = new JObject
             {
@@ -77,6 +85,13 @@ namespace Bimwright.Dwg.Server.Tools
             if (layer != null) request["layer"] = layer;
             if (color_index.HasValue) request["color_index"] = color_index.Value;
             if (color_rgb != null) request["color_rgb"] = new JArray(color_rgb);
+            if (pattern_name != null) request["pattern_name"] = pattern_name;
+            if (pattern_scale.HasValue) request["pattern_scale"] = pattern_scale.Value;
+            if (angle_degrees.HasValue) request["angle_degrees"] = angle_degrees.Value;
+            if (origin != null) request["origin"] = new JArray(origin);
+            if (expected_document != null) request["expected_document"] = expected_document;
+            if (expected_fingerprint != null) request["expected_fingerprint"] = expected_fingerprint;
+            if (dry_run.HasValue) request["dry_run"] = dry_run.Value;
             if (!CreateHatchInput.TryParse(request, out _, out var error)) return InputError(error);
             return ToolGateway.LoggedCall("create_hatch", request, request);
         }
